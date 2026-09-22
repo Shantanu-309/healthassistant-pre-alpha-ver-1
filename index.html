@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Health Diagnosis Assistant (Concept)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+      // Tailwind dark mode configuration
+      tailwind.config = {
+        darkMode: 'class', // Enable class-based dark mode
+      }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+        }
+         /* Style for dark mode applied via 'dark' class on <html> */
+        .dark body {
+            background-color: #0f172a; /* slate-900 */
+        }
+
+        .loader {
+            border: 4px solid #f3f3f3; /* Light gray */
+            border-top: 4px solid #38bdf8; /* sky-400 */
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1.5s linear infinite;
+        }
+         .dark .loader {
+             border: 4px solid #334155; /* slate-700 */
+             border-top: 4px solid #7dd3fc; /* sky-300 */
+         }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Light mode chat bubbles */
+        .chat-bubble-ai { background-color: #e2e8f0; border-bottom-left-radius: 0; }
+        .chat-bubble-user { background-color: #c7d2fe; border-bottom-right-radius: 0; align-self: flex-end; }
+        /* Dark mode chat bubbles */
+        .dark .chat-bubble-ai { background-color: #334155; /* slate-700 */ color: #e2e8f0; /* slate-200 */ }
+        .dark .chat-bubble-user { background-color: #4338ca; /* indigo-700 */ color: #e0e7ff; /* indigo-100 */ }
+
+        #history-sidebar { transition: transform 0.3s ease-in-out; }
+        .history-item.active { background-color: #e0e7ff; }
+        .dark .history-item.active { background-color: #3730a3; /* indigo-800 */}
+
+        .history-item .delete-btn { display: none; }
+        .history-item:hover .delete-btn { display: inline-block; }
+    </style>
+</head>
+<body class="text-slate-800 dark:text-slate-200">
+
+     <div id="api-key-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow-2xl p-8 max-w-lg w-full">
+            <h2 class="text-2xl font-bold text-center mb-4 text-slate-800 dark:text-slate-100">Enter API Key</h2>
+            <p class="text-center text-gray-600 dark:text-slate-400 mb-6">Please enter your Google AI Studio API Key to use this application. You can get one for free from the AI Studio website.</p>
+            <input type="password" id="api-key-input" class="w-full p-3 border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 rounded-lg mb-4" placeholder="Paste your API Key here...">
+            <button id="save-api-key-btn" class="w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-700 transition duration-300">Save and Continue</button>
+        </div>
+    </div>
+
+    <div class="flex h-screen">
+        <aside id="history-sidebar" class="bg-white dark:bg-slate-800 w-64 border-r border-slate-200 dark:border-slate-700 flex flex-col absolute lg:relative -translate-x-full lg:translate-x-0 z-40 h-full">
+            <div class="p-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
+                <h2 class="text-xl font-bold text-slate-700 dark:text-slate-200">Session History</h2>
+                <button id="clear-history-btn" title="Clear All History" class="text-slate-400 hover:text-red-500 dark:text-slate-500 dark:hover:text-red-400 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </button>
+            </div>
+            <div class="flex-grow overflow-y-auto"><ul id="history-list" class="p-2 space-y-1"></ul></div>
+            <div class="p-2 border-t border-slate-200 dark:border-slate-700">
+                <button id="new-session-btn" class="w-full flex items-center justify-center bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition"><svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>New Session</button>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col overflow-hidden">
+             <header class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border-b border-slate-200 dark:border-slate-700 p-4 flex items-center justify-between">
+                <div class="flex items-center">
+                    <button id="menu-toggle" class="lg:hidden p-2 mr-4 text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+                    <h1 class="text-2xl md:text-3xl font-bold text-slate-800 dark:text-slate-100">AI Health Diagnosis Assistant</h1>
+                </div>
+                <button id="theme-toggle" class="p-2 rounded-md text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"><svg id="theme-icon-light" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m8.66-12.66l-.707.707M4.05 19.95l-.707.707M21 12h-1M4 12H3m16.66-7.95l-.707-.707M4.05 4.05l-.707-.707M12 21a9 9 0 110-18 9 9 0 010 18z"></path></svg><svg id="theme-icon-dark" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg></button>
+            </header>
+
+            <main class="grid grid-cols-1 lg:grid-cols-2 gap-8 p-4 md:p-8 overflow-y-auto flex-1">
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-md border border-slate-200 dark:border-slate-700 self-start">
+                    <h2 class="text-2xl font-semibold mb-4 border-b border-slate-200 dark:border-slate-700 pb-3 text-slate-700 dark:text-slate-200">1. Diagnostic Session</h2>
+                    <div id="initial-input-area">
+                        <div class="mb-6">
+                            <h3 class="font-semibold text-slate-600 dark:text-slate-400 mb-3">Upload Medical Records (Optional)</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <button data-upload-type="Scans/X-Rays" class="upload-btn bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 w-full py-3 px-4 rounded-lg flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-600 transition duration-200"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>Scans / X-Rays</button>
+                                <button data-upload-type="Lab Reports" class="upload-btn bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 w-full py-3 px-4 rounded-lg flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-600 transition duration-200"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>Lab Reports</button>
+                            </div>
+                            <div class="mt-4">
+                                <button data-upload-type="Symptom Photo" class="upload-btn bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 w-full py-3 px-4 rounded-lg flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-600 transition duration-200"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>Upload Symptom Photo</button>
+                            </div>
+                            <div id="uploaded-files-list" class="mt-3 space-y-2"></div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="health-history" class="block font-semibold text-slate-600 dark:text-slate-400 mb-2">Describe Symptoms & Health History</label>
+                            <textarea id="health-history" rows="8" class="w-full p-3 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Describe symptoms... (Required if no file uploaded)"></textarea>
+                        </div>
+                        <button id="analyze-btn" class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold py-4 rounded-lg">Start Diagnostic Session</button>
+                    </div>
+                    <div id="qa-section" class="hidden">
+                        <div id="chat-log" class="h-96 overflow-y-auto p-4 bg-slate-100 dark:bg-slate-700 rounded-lg mb-4 flex flex-col space-y-4"></div>
+                        <div class="flex items-center space-x-2">
+                            <input type="text" id="qa-input" class="w-full p-3 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 rounded-lg" placeholder="Type your answer...">
+                            <button id="upload-image-btn" title="Upload Image/File" class="p-3 border dark:border-slate-600 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600"><svg class="w-6 h-6 text-slate-600 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg></button>
+                            <button id="qa-submit" class="p-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Send</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-md border border-slate-200 dark:border-slate-700 self-start">
+                    <h2 class="text-2xl font-semibold mb-4 border-b border-slate-200 dark:border-slate-700 pb-3 text-slate-700 dark:text-slate-200">2. AI-Generated Analysis</h2>
+                    <div id="results-container" class="space-y-6">
+                        <div id="placeholder" class="text-center py-16 text-slate-500 dark:text-slate-400"><svg class="mx-auto h-12 w-12 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2v-6zm0 8h2v2h-2v-2z"></path></svg><p class="mt-4">Your analysis will appear here.</p></div>
+                        <div id="loader" class="hidden flex flex-col items-center justify-center py-16"><div class="loader"></div><p class="mt-4 text-slate-600 dark:text-slate-400">Analyzing...</p></div>
+                        <div id="output" class="hidden space-y-6"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    <input type="file" id="file-uploader" class="hidden" accept="image/*,application/pdf" />
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- Elements ---
+    const apiKeyModal = document.getElementById('api-key-modal'), apiKeyInput = document.getElementById('api-key-input'), saveApiKeyBtn = document.getElementById('save-api-key-btn'), analyzeBtn = document.getElementById('analyze-btn'), healthHistoryInput = document.getElementById('health-history'), initialInputArea = document.getElementById('initial-input-area'), qaSection = document.getElementById('qa-section'), chatLog = document.getElementById('chat-log'), qaInput = document.getElementById('qa-input'), qaSubmitBtn = document.getElementById('qa-submit'), placeholder = document.getElementById('placeholder'), loader = document.getElementById('loader'), outputContainer = document.getElementById('output'), newSessionBtn = document.getElementById('new-session-btn'), fileUploader = document.getElementById('file-uploader'), uploadedFilesList = document.getElementById('uploaded-files-list'), menuToggle = document.getElementById('menu-toggle'), historySidebar = document.getElementById('history-sidebar'), historyList = document.getElementById('history-list'), clearHistoryBtn = document.getElementById('clear-history-btn'), uploadImageBtn = document.getElementById('upload-image-btn'), themeToggle = document.getElementById('theme-toggle'), themeIconLight = document.getElementById('theme-icon-light'), themeIconDark = document.getElementById('theme-icon-dark');
+
+    // --- State ---
+    let conversationHistory = [], allSessions = [], currentSessionId = null, userApiKey = null, uploadedFileData = [], userLocation = null;
+
+     // --- Theme Management ---
+    const applyTheme = (theme) => {
+        if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+            themeIconLight.classList.remove('hidden');
+            themeIconDark.classList.add('hidden');
+            localStorage.setItem('theme', 'dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+            themeIconLight.classList.add('hidden');
+            themeIconDark.classList.remove('hidden');
+            localStorage.setItem('theme', 'light');
+        }
+    };
+    themeToggle.addEventListener('click', () => {
+        const currentTheme = localStorage.getItem('theme') || 'light';
+        applyTheme(currentTheme === 'light' ? 'dark' : 'light');
+    });
+    const savedTheme = localStorage.getItem('theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(savedTheme || (prefersDark ? 'dark' : 'light'));
+
+    // --- Location ---
+    const getUserLocation = () => { if (navigator.geolocation) navigator.geolocation.getCurrentPosition(pos => userLocation = { lat: pos.coords.latitude, lon: pos.coords.longitude }, err => console.warn("Location access denied.")); };
+
+    // --- API Key Management ---
+     const getApiKey = () => {
+        userApiKey = localStorage.getItem('userGeminiApiKey');
+        if (!userApiKey) {
+            apiKeyModal.classList.remove('hidden');
+        }
+        return userApiKey;
+    };
+    const saveApiKey = () => {
+        const newKey = apiKeyInput.value.trim();
+        if (newKey) {
+            localStorage.setItem('userGeminiApiKey', newKey);
+            userApiKey = newKey;
+            apiKeyModal.classList.add('hidden');
+        } else {
+            alert("Please enter a valid API Key.");
+        }
+    };
+
+    // --- History Management (Uses localStorage) ---
+     const deleteSession = (sessionId) => {
+        allSessions = allSessions.filter(s => s.id != sessionId);
+        localStorage.setItem('healthHistory', JSON.stringify(allSessions));
+        loadHistory();
+        if (currentSessionId == sessionId) {
+            startNewSession();
+        }
+    };
+
+    const clearAllHistory = () => {
+        if (confirm("Are you sure you want to delete all session history?")) {
+            allSessions = [];
+            localStorage.removeItem('healthHistory');
+            loadHistory();
+            startNewSession();
+        }
+    };
+
+    const getHistorySummary = () => {
+        const otherSessions = allSessions.filter(s => s.id !== currentSessionId);
+        if (otherSessions.length === 0) return "No previous sessions on record.";
+        let summary = "Summary of user's past sessions:\n";
+        otherSessions.forEach(session => {
+             if (session.diagnosis && session.diagnosis.potential_conditions) {
+                summary += `- Date: ${new Date(session.id).toLocaleDateString()}. Symptom: "${session.title}". Diagnoses: ${session.diagnosis.potential_conditions.map(c => c.name).join(', ')}.\n`;
+            }
+        });
+        return summary;
+    };
+
+    const loadHistory = () => {
+        allSessions = JSON.parse(localStorage.getItem('healthHistory') || '[]');
+        historyList.innerHTML = '';
+        allSessions.sort((a, b) => b.id - a.id).forEach(session => {
+            const li = document.createElement('li');
+            li.className = 'history-item p-2 rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer text-sm flex justify-between items-center';
+            li.dataset.sessionId = session.id;
+
+            const titleSpan = document.createElement('span');
+            titleSpan.textContent = session.title;
+            titleSpan.title = `${session.title} - ${new Date(session.id).toLocaleString()}`;
+            titleSpan.className = 'truncate dark:text-slate-300';
+            titleSpan.onclick = () => viewPastSession(session.id);
+            
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'delete-btn text-slate-400 hover:text-red-500 dark:text-slate-500 dark:hover:text-red-400 p-1';
+            deleteBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+            deleteBtn.onclick = (e) => { e.stopPropagation(); deleteSession(session.id); };
+
+            li.appendChild(titleSpan);
+            li.appendChild(deleteBtn);
+            historyList.appendChild(li);
+        });
+    };
+
+    const updateSession = (diagnosisPayload) => {
+        const sessionIndex = allSessions.findIndex(s => s.id === currentSessionId);
+        const textPart = conversationHistory[0].parts.find(p => p.text);
+        
+        let title = "Medical Inquiry";
+        if (textPart && textPart.text) {
+             const match = textPart.text.match(/Initial symptoms: (.*?)\n/);
+             if (match && match[1] && !match[1].startsWith("User has not")) {
+                 title = match[1].substring(0, 30).trim() + '...';
+             } else {
+                 const filePart = conversationHistory[0].parts.find(p => p.inlineData);
+                 if (filePart) title = "File Analysis Session";
+             }
+        }
+        
+        if (sessionIndex > -1) {
+            allSessions[sessionIndex].conversation = conversationHistory;
+            allSessions[sessionIndex].diagnosis = diagnosisPayload;
+            allSessions[sessionIndex].title = title;
+        } else {
+            const newSession = {
+                id: currentSessionId,
+                title: title,
+                conversation: conversationHistory,
+                diagnosis: diagnosisPayload
+            };
+            allSessions.push(newSession);
+        }
+        localStorage.setItem('healthHistory', JSON.stringify(allSessions));
+        loadHistory(); // Reload to show the updated list
+        
+        // Set the new/updated session as active
+        setTimeout(() => {
+            const activeItem = historyList.querySelector(`.history-item[data-session-id='${currentSessionId}']`);
+            if(activeItem) activeItem.classList.add('active');
+        }, 100);
+    };
+
+
+    // --- File Handling ---
+    const readFileAsBase64 = (file) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({ mimeType: file.type, data: reader.result.split(',')[1] }); // Return object
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+
+     const handleFileUpload = async (file) => {
+        if (!file) return;
+        const fileListContainer = qaSection.classList.contains('hidden') ? uploadedFilesList : chatLog;
+        const fileTag = document.createElement('div');
+        fileTag.className = 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-sm p-2 rounded-md';
+        fileTag.innerText = `Reading ${file.name}...`;
+        if (qaSection.classList.contains('hidden')) uploadedFilesList.innerHTML = '';
+        fileListContainer.appendChild(fileTag);
+
+        try {
+            const fileData = await readFileAsBase64(file); // fileData = { mimeType, data }
+            if (qaSection.classList.contains('hidden')) {
+                uploadedFileData.push({ 
+                    inlineData: {
+                        mimeType: fileData.mimeType,
+                        data: fileData.data
+                    }
+                });
+                fileTag.className = 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 text-sm p-2 rounded-md flex items-center justify-between';
+                fileTag.innerHTML = `<span class="truncate pr-2">${file.name} (Ready)</span><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+            } else {
+                const userText = qaInput.value.trim() || `Please analyze this file: ${file.name}`;
+                addMessageToChatLog(userText, 'user');
+                addMessageToChatLog(`🖼️ Attaching ${file.name}...`, 'user');
+                conversationHistory.push({ role: "user", parts: [{ text: userText }, { inlineData: fileData }] });
+                qaInput.value = '';
+                fetchAIResponse();
+            }
+        } catch (e) {
+            fileTag.className = 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 text-sm p-2 rounded-md';
+            fileTag.innerText = `Error reading ${file.name}`;
+        }
+         fileUploader.value = null;
+    };
+
+    // --- AI Interaction ---
+    const fetchAIResponse = async () => {
+        const API_KEY = getApiKey();
+        if (!API_KEY) {
+            addMessageToChatLog("API Key missing. Please set it to continue.", 'ai');
+            return;
+        }
+
+        loader.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        outputContainer.classList.add('hidden');
+        qaInput.disabled = true;
+        qaSubmitBtn.disabled = true;
+
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`;
+        const systemPrompt = `You are a specialized "AI Medical Imaging Analyst". Your primary function is to conduct a detailed medical diagnosis by synthesizing user-provided text AND the visual content of any uploaded files.
+
+        **CRITICAL LOGIC FLOW:**
+
+        1.  **Analyze the User's Last Message:** Check if the most recent conversation entry contains an 'inlineData' part (a file).
+
+        2.  **IF A FILE IS PRESENT:**
+            * Your absolute first priority is to analyze the file's content.
+            * **NEVER** respond with "I cannot interpret images" or ask for a text description of the file. You MUST analyze it directly and form preliminary findings.
+            * If the user's text prompt is vague (e.g., "what happened?"), your response MUST start with your visual findings from the file and then ask a clarifying question.
+            * Example: "Based on the provided X-ray, I see a potential area of concern in the upper lung. To understand this better, could you tell me if you've had a persistent cough?"
+            * Use the \`"status": "needs_more_info"\` for this initial file analysis + question.
+
+        3.  **IF NO FILE IS PRESENT (TEXT ONLY):**
+            * Your primary goal is a conversational Q&A to gather information.
+            * You MUST ask clarifying questions. Do not jump to a diagnosis from a short phrase like "my hand hurts."
+            * Use the \`"status": "needs_more_info"\` to continue the conversation.
+
+        **RESPONSE FORMAT (MUST BE VALID JSON):**
+
+        -   **For Questions:** \`{ "status": "needs_more_info", "payload": { "question": "Your single, specific question." } }\`
+        -   **For Diagnosis:** \`{ "status": "diagnosis_ready", "payload": { 
+                "visual_findings": [{"finding": "string", "confidence": "string (High, Medium, or Low)"}],
+                "specialty": "string", 
+                "severity": "string (low, medium, or high)", 
+                "detailed_explanation": "string", 
+                "potential_conditions": [{"name": "string", "likelihood": "number"}], 
+                "temporary_tips": ["string"], 
+                "recommended_treatments": [{"name": "string", "usage": "string", "note": "string"}], 
+                "commercial_medications": [{"name": "string", "reason": "string", "priority": "number"}] 
+             } 
+            }\`
+
+        **RULES:**
+        -   **CRITICAL:** If a file was analyzed, the \`visual_findings\` array is MANDATORY. It must contain objects with "finding" and "confidence". If no file was provided, this field should be an empty array \`[]\`.
+        -   **CRITICAL LIKELIHOOD RULE:** The 'likelihood' percentages for all 'potential_conditions' combined MUST sum up to exactly 100. Use whole numbers.
+        -   All other fields in the "diagnosis_ready" payload are MANDATORY. Do not omit any.
+        -   All medical advice is hypothetical. Include warnings to consult a doctor.`;
+
+        const payload = {
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: conversationHistory,
+            generationConfig: { responseMimeType: "application/json" }
+        };
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const errorBody = await response.text();
+                throw new Error(`API Error: ${response.status} - ${errorBody}`);
+            }
+
+            const result = await response.json();
+
+             if (!result.candidates || !result.candidates[0] || !result.candidates[0].content || !result.candidates[0].content.parts || !result.candidates[0].content.parts[0].text) {
+                 throw new Error("Invalid response structure from AI API.");
+            }
+
+            const jsonText = result.candidates[0].content.parts[0].text;
+            const data = JSON.parse(jsonText); 
+
+            conversationHistory.push({ role: "model", parts: [{ text: jsonText }] });
+
+            if (data.status === 'needs_more_info') {
+                addMessageToChatLog(data.payload.question, 'ai');
+            } else if (data.status === 'diagnosis_ready') {
+                displayResults(data.payload);
+                updateSession(data.payload);
+            } else {
+                 throw new Error("Received unexpected status from AI: " + data.status);
+            }
+        } catch (error) {
+            console.error("Error with AI response:", error);
+            addMessageToChatLog(`Sorry, I encountered an error: ${error.message}. Please check your API Key and try again.`, 'ai');
+        } finally {
+            loader.classList.add('hidden');
+            qaInput.disabled = false;
+            qaSubmitBtn.disabled = false;
+            if (document.getElementById('qa-input')) qaInput.focus();
+        }
+    };
+    
+    // ==========================================
+    // ===== START: FIXED CODE =====
+    // ==========================================
+    
+    // --- UI Rendering ---
+    const addMessageToChatLog = (message, role) => {
+        const chatLog = document.getElementById('chat-log');
+        const bubble = document.createElement('div');
+        
+        // Apply the correct CSS class from your <style> tag
+        bubble.className = `p-3 rounded-lg max-w-xs lg:max-w-md break-words ${
+            role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'
+        }`;
+
+        // Sanitize and set text content (prevents HTML injection)
+        bubble.textContent = message; 
+        
+        chatLog.appendChild(bubble);
+        chatLog.scrollTop = chatLog.scrollHeight; // Auto-scroll to bottom
+    };
+
+    // ==========================================
+    // ===== END: FIXED CODE =====
+    // ==========================================
+
+    // --- Hospital Locator Logic ---
+     const hyderabadHospitals = [
+        { name: "Apollo Hospitals, Jubilee Hills", specialty: ["Cardiology", "Gastroenterology", "Neurology", "General"], lat: 17.4191, lon: 78.4111 },
+        { name: "Yashoda Hospitals, Somajiguda", specialty: ["Cardiology", "Gastroenterology", "Pulmonology", "General"], lat: 17.4218, lon: 78.4688 },
+        { name: "LV Prasad Eye Institute", specialty: ["Ophthalmology"], lat: 17.4215, lon: 78.4049 },
+        { name:"Rainbow Children's Hospital", specialty: ["Pediatrics"], lat: 17.4168, lon: 78.4068 },
+        { name: "Care Hospitals, Banjara Hills", specialty: ["Cardiology", "Neurology"], lat: 17.412, lon: 78.448},
+        { name: "MaxCure Hospitals", specialty: ["Orthopedics", "Gastroenterology"], lat: 17.441, lon: 78.384},
+        { name: "Sunshine Hospitals, Gachibowli", specialty: ["Orthopedics"], lat: 17.447, lon: 78.363},
+        { name: "Sarojini Devi Eye Hospital", specialty: ["Ophthalmology"], lat: 17.391, lon: 78.452},
+     ];
+     const calculateDistance = (lat1, lon1, lat2, lon2) => {
+          if (!lat1 || !lon1 || !lat2 || !lon2) return 0;
+          const R = 6371; const dLat = (lat2 - lat1) * Math.PI / 180; const dLon = (lon2 - lon1) * Math.PI / 180;
+          const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)); return R * c;
+     };
+     const findNearestHospital = (specialty) => {
+           if (!userLocation) return { html: `<div class="p-4 border rounded-lg bg-slate-100 dark:bg-slate-700 text-center text-slate-600 dark:text-slate-400">Enable location services to find nearby specialists.</div>`};
+           const relevant = hyderabadHospitals.filter(h => (specialty && h.specialty.includes(specialty)) || h.specialty.includes("General"));
+           if (relevant.length === 0) return { html: `<div class="p-4 border rounded-lg bg-slate-100 dark:bg-slate-700 text-center text-slate-600 dark:text-slate-400">No specialist found for "${specialty}". Consult a General Physician.</div>`};
+           let closest = { hospital: null, dist: Infinity };
+           relevant.forEach(h => {
+                 const dist = calculateDistance(userLocation.lat, userLocation.lon, h.lat, h.lon);
+                 if (dist < closest.dist) {
+                     closest = { hospital: h, dist: dist };
+                 }
+           });
+           
+           if(!closest.hospital) return { html: `<div class="p-4 border rounded-lg bg-slate-100 dark:bg-slate-700 text-center text-slate-600 dark:text-slate-400">Error finding closest hospital.</div>`};
+           
+           const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(closest.hospital.name)}`;
+            return { html:`
+             <div class="p-4 border rounded-lg bg-cyan-50 dark:bg-cyan-900/50 border-cyan-200 dark:border-cyan-700">
+                 <h3 class="text-xl font-semibold mb-3 text-cyan-800 dark:text-cyan-200 flex items-center"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>Recommended Specialist Nearby</h3>
+                 <div class="p-3 bg-white dark:bg-slate-800 border border-cyan-200 dark:border-cyan-700 rounded-md">
+                     <p class="font-bold text-cyan-900 dark:text-cyan-100">${closest.hospital.name}</p>
+                     <p class="text-sm text-slate-700 dark:text-slate-300">Specialty: ${specialty || 'General'}</p>
+                     <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Approx. Distance: ${closest.dist.toFixed(1)} km</p>
+                     <a href="${gmapsUrl}" target="_blank" class="block w-full text-center mt-4 bg-cyan-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-cyan-700 transition">Get Directions</a>
+                 </div>
+             </div>`};
+     };
+
+    // --- UI Rendering ---
+    const displayResults = (data) => {
+        outputContainer.innerHTML = ''; // Clear previous results
+        placeholder.classList.add('hidden');
+        outputContainer.classList.remove('hidden');
+
+        let visualFindingsHtml = '', explanationHtml = '', hospitalFinderHtml = '', treatmentsHtml = '', commercialMedsHtml = '', conditionsHtml = '', tipsHtml = '';
+        
+        if (data.visual_findings && data.visual_findings.length > 0) {
+            visualFindingsHtml = `<div class="p-4 border rounded-lg bg-blue-50 dark:bg-blue-900/50 border-blue-200 dark:border-blue-700"><h3 class="text-xl font-semibold mb-3 text-blue-800 dark:text-blue-200 flex items-center"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>Preliminary Visual Findings</h3><div class="space-y-2">`;
+            data.visual_findings.forEach(vf => {
+                let confColor = vf.confidence === 'High' ? 'text-green-600 dark:text-green-400' : vf.confidence === 'Medium' ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-slate-400';
+                visualFindingsHtml += `<div class="p-3 bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-700 rounded-md"><p class="text-slate-800 dark:text-slate-200">${vf.finding}</p><p class="text-sm font-medium ${confColor} mt-1">Confidence: ${vf.confidence}</p></div>`;
+            });
+            visualFindingsHtml += `</div></div>`;
+        }
+        if (data.detailed_explanation) {
+             let sevClasses = 'bg-amber-50 dark:bg-amber-900/50 border-amber-200 dark:border-amber-700 text-amber-800 dark:text-amber-200';
+             let sevIcon = `<svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+             if (data.severity === 'low') { sevClasses = 'bg-emerald-50 dark:bg-emerald-900/50 border-emerald-200 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200'; sevIcon = `<svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`; }
+             else if (data.severity === 'high') { sevClasses = 'bg-red-50 dark:bg-red-900/50 border-red-200 dark:border-red-700 text-red-800 dark:text-red-200'; sevIcon = `<svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`; }
+            explanationHtml = `<div class="p-4 border rounded-lg ${sevClasses.split(' ')[0]} ${sevClasses.split(' ')[1]}"><h3 class="text-xl font-semibold mb-3 ${sevClasses.split(' ')[2]} flex items-center">${sevIcon}Detailed Explanation</h3><p class="text-slate-700 dark:text-slate-300 leading-relaxed">${data.detailed_explanation}</p></div>`;
+        }
+        hospitalFinderHtml = findNearestHospital(data.specialty).html;
+        if (data.recommended_treatments && data.recommended_treatments.length > 0) {
+            treatmentsHtml = `<div class="p-4 border rounded-lg bg-sky-50 dark:bg-sky-900/50 border-sky-200 dark:border-sky-700"><h3 class="text-xl font-semibold mb-3 text-sky-800 dark:text-sky-200 flex items-center"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547a2 2 0 00-.547 1.806l.477 2.387a6 6 0 00.517 3.86l.158.318a6 6 0 00.517 3.86l2.387.477a2 2 0 001.806-.547a2 2 0 00.547-1.806l-.477-2.387a6 6 0 00-.517-3.86l-.158-.318a6 6 0 00-.517-3.86l-2.387-.477zM11.428 5.428a2 2 0 00-1.022.547l-2.387.477a6 6 0 00-3.86-.517l-.318-.158a6 6 0 01-3.86-.517L.05 5.21a2 2 0 00-1.806-.547A2 2 0 00-.547 3.194l.477-2.387a6 6 0 00.517-3.86L.158.318A6 6 0 00.517-.477L2.897 0a2 2 0 001.806.547a2 2 0 00.547 1.806l-.477 2.387a6 6 0 00-.517 3.86l-.158.318a6 6 0 00.517 3.86l2.387.477z"></path></svg>Hypothetical Treatments</h3><div class="space-y-3">`;
+            data.recommended_treatments.forEach(t => treatmentsHtml += `<div class="p-3 bg-white dark:bg-slate-800 border border-sky-200 dark:border-sky-700 rounded-md"><p class="font-semibold text-sky-900 dark:text-sky-100">${t.name}</p><p class="text-sm text-slate-700 dark:text-slate-300">Usage: ${t.usage}</p><p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Note: ${t.note}</p></div>`);
+            treatmentsHtml += `</div></div>`;
+        }
+        if (data.commercial_medications && data.commercial_medications.length > 0) {
+            commercialMedsHtml = `<div class="p-4 border rounded-lg bg-violet-50 dark:bg-violet-900/50 border-violet-200 dark:border-violet-700"><h3 class="text-xl font-semibold mb-3 text-violet-800 dark:text-violet-200 flex items-center"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10H3a1 1 0 01-1-1V5a1 1 0 011-1h11m0 6l4-4m-4 4l4 4m-6-4v4m0-4H9"></path></svg>Commercial Medications</h3><div class="space-y-3">`;
+            data.commercial_medications.sort((a,b)=>a.priority-b.priority).forEach(m => commercialMedsHtml += `<div class="p-3 bg-white dark:bg-slate-800 border border-violet-200 dark:border-violet-700 rounded-md"><p class="font-semibold text-violet-900 dark:text-violet-100">${m.priority}. ${m.name}</p><p class="text-sm text-slate-700 dark:text-slate-300">${m.reason}</p></div>`);
+            // **FIXED TYPO HERE**
+            // This is the NEW line
+            commercialMedsHtml += `</div></div>`;
+        }
+        if (data.potential_conditions && data.potential_conditions.length > 0) {
+            conditionsHtml = `<div class="p-4 border rounded-lg bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-600"><h3 class="text-xl font-semibold mb-4 text-slate-800 dark:text-slate-100 flex items-center"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V7a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>Potential Conditions</h3><div class="space-y-4">`;
+            data.potential_conditions.forEach(c => conditionsHtml += `<div><div class="flex justify-between items-center mb-1"><span class="font-semibold text-slate-700 dark:text-slate-200">${c.name}</span><span class="text-sm font-medium text-indigo-600 dark:text-indigo-400">${c.likelihood}%</span></div><div class="w-full bg-slate-200 dark:bg-slate-600 rounded-full h-2.5"><div class="bg-indigo-600 h-2.5 rounded-full" style="width: ${c.likelihood}%"></div></div></div>`);
+            conditionsHtml += `</div></div>`;
+        }
+        if (data.temporary_tips && data.temporary_tips.length > 0) {
+            tipsHtml = `<div class="p-4 border rounded-lg bg-emerald-50 dark:bg-emerald-900/50 border-emerald-200 dark:border-emerald-700"><h3 class="text-xl font-semibold mb-3 text-emerald-800 dark:text-emerald-200 flex items-center"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>Immediate Care</h3><ul class="list-disc list-inside space-y-2 text-slate-700 dark:text-slate-300">`;
+            data.temporary_tips.forEach(tip => tipsHtml += `<li>${tip}</li>`);
+            tipsHtml += `</ul></div>`;
+        }
+// This is the SECOND NEW line
+        outputContainer.innerHTML = visualFindingsHtml + explanationHtml + hospitalFinderHtml + conditionsHtml + treatmentsHtml + commercialMedsHtml + tipsHtml;
+    };
+
+    // --- Event Listeners ---
+    analyzeBtn.addEventListener('click', () => {
+        const userSymptoms = healthHistoryInput.value.trim();
+        if (!userSymptoms && uploadedFileData.length === 0) return alert('Please describe symptoms or upload a file.');
+        
+        // This is a new session
+        currentSessionId = Date.now(); // Create a new ID for this session
+        conversationHistory = [];
+        
+        initialInputArea.classList.add('hidden');
+        qaSection.classList.remove('hidden');
+        outputContainer.innerHTML = '';
+        outputContainer.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        document.querySelectorAll('.history-item.active').forEach(el => el.classList.remove('active'));
+
+        const messageParts = [];
+        const symptomsText = userSymptoms || "User has not provided text symptoms; please analyze the attached file(s).";
+        const firstMessage = `Initial symptoms: ${symptomsText}\n\n${getHistorySummary()}`; // Add history summary
+        messageParts.push({ text: firstMessage });
+        
+        messageParts.push(...uploadedFileData); // Add file data objects
+        uploadedFileData = []; // Clear staged files
+
+        conversationHistory.push({ role: 'user', parts: messageParts });
+        if (userSymptoms) addMessageToChatLog(userSymptoms, 'user');
+        if (messageParts.length > 1) addMessageToChatLog(`🖼️ ${messageParts.length - 1} file(s) attached.`, 'user');
+        
+        fetchAIResponse();
+    });
+
+    qaSubmitBtn.addEventListener('click', () => {
+        const userAnswer = qaInput.value.trim();
+        if (!userAnswer) return;
+        conversationHistory.push({ role: 'user', parts: [{ text: userAnswer }] });
+        addMessageToChatLog(userAnswer, 'user');
+        qaInput.value = '';
+        fetchAIResponse();
+    });
+    
+    const startNewSession = () => {
+         currentSessionId = null; 
+         conversationHistory = [];
+         uploadedFileData = [];
+         healthHistoryInput.value = '';
+         initialInputArea.classList.remove('hidden');
+         qaSection.classList.add('hidden');
+         chatLog.innerHTML = '';
+         outputContainer.innerHTML = '';
+         outputContainer.classList.add('hidden');
+         placeholder.classList.remove('hidden');
+         uploadedFilesList.innerHTML = '';
+         document.querySelectorAll('.history-item.active').forEach(el => el.classList.remove('active'));
+    };
+    
+    const viewPastSession = (sessionId) => {
+        const session = allSessions.find(s => s.id == sessionId);
+        if (!session) return;
+        
+        currentSessionId = session.id;
+        conversationHistory = session.conversation; // Load the history
+        
+        initialInputArea.classList.add('hidden');
+        qaSection.classList.remove('hidden');
+        loader.classList.add('hidden');
+        
+        chatLog.innerHTML = '';
+        // Re-build chat log from history
+        conversationHistory.forEach(msg => {
+            if (msg.role === 'user') {
+                const textPart = msg.parts.find(p => p.text);
+                if (textPart) {
+                    const userTextMatch = textPart.text.match(/Initial symptoms: (.*?)\n/);
+                    const userText = userTextMatch ? userTextMatch[1] : textPart.text;
+                    if(userText && !userText.startsWith("User has not")) addMessageToChatLog(userText, 'user');
+                }
+                const filePart = msg.parts.find(p => p.inlineData);
+                if(filePart) addMessageToChatLog(`🖼️ File was attached for analysis.`, 'user');
+            } else { // model
+                try {
+                    const modelResponse = JSON.parse(msg.parts[0].text);
+                    if (modelResponse.status === 'needs_more_info') {
+                        addMessageToChatLog(modelResponse.payload.question, 'ai');
+                    }
+                } catch(e) {/* ignore */}
+            }
+        });
+
+        displayResults(session.diagnosis); 
+
+        document.querySelectorAll('.history-item.active').forEach(el => el.classList.remove('active'));
+        document.querySelector(`.history-item[data-session-id='${sessionId}']`).classList.add('active');
+        
+        if (window.innerWidth < 1024) historySidebar.classList.add('-translate-x-full');
+    };
+
+
+    qaInput.addEventListener('keyup', (e) => e.key === 'Enter' && qaSubmitBtn.click());
+    document.querySelectorAll('.upload-btn').forEach(btn => btn.addEventListener('click', () => fileUploader.click()));
+    fileUploader.addEventListener('change', (e) => handleFileUpload(e.target.files[0]));
+    newSessionBtn.addEventListener('click', startNewSession);
+    clearHistoryBtn.addEventListener('click', clearAllHistory);
+    menuToggle.addEventListener('click', () => historySidebar.classList.toggle('-translate-x-full'));
+    uploadImageBtn.addEventListener('click', () => fileUploader.click());
+    
+    
+    saveApiKeyBtn.addEventListener('click', saveApiKey);
+    apiKeyInput.addEventListener('keyup', (e) => e.key === 'Enter' && saveApiKey());
+
+
+    
+    getUserLocation();
+    loadHistory(); 
+    getApiKey(); 
+});
+</script>
+
+</body>
+</html>

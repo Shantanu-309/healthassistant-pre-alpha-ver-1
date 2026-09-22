@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AI Health Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+      tailwind.config = { darkMode: 'class' }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 flex items-center justify-center min-h-screen">
+
+    <div class="absolute top-4 right-4">
+        <button id="theme-toggle" class="p-2 rounded-md text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700">
+             <svg id="theme-icon-light" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m8.66-12.66l-.707.707M4.05 19.95l-.707.707M21 12h-1M4 12H3m16.66-7.95l-.707-.707M4.05 4.05l-.707-.707M12 21a9 9 0 110-18 9 9 0 010 18z"></path></svg>
+             <svg id="theme-icon-dark" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+        </button>
+    </div>
+
+    <div class="w-full max-w-md p-8 space-y-8 bg-white dark:bg-slate-800 shadow-xl rounded-lg">
+        
+        
+        <div id="login-form">
+            <h2 class="text-3xl font-bold text-center text-slate-900 dark:text-white">Welcome Back</h2>
+            <p class="text-center text-slate-500 dark:text-slate-400">Log in to your account</p>
+            <form id="login" class="mt-8 space-y-6" onsubmit="return false;">
+                <div>
+                    <label for="login-username" class="sr-only">Username</label>
+                    <input id="login-username" name="username" type="text" required class="w-full p-3 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-md" placeholder="Username">
+                </div>
+                <div>
+                    <label for="login-password" class="sr-only">Password</label>
+                    <input id="login-password" name="password" type="password" required class="w-full p-3 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-md" placeholder="Password">
+                </div>
+                <button id="login-btn" class="w-full py-3 px-4 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700">Log In</button>
+                <p id="login-error" class="text-sm text-center text-red-500 hidden"></p>
+                <p class="text-sm text-center text-slate-500 dark:text-slate-400">
+                    Need an account? 
+                    <button type="button" id="show-signup" class="font-medium text-indigo-600 hover:text-indigo-500">Sign Up</button>
+                </p>
+            </form>
+        </div>
+
+        <!-- Signup Form -->
+        <div id="signup-form" class="hidden">
+            <h2 class="text-3xl font-bold text-center text-slate-900 dark:text-white">Create Account</h2>
+            <p class="text-center text-slate-500 dark:text-slate-400">Get started for free</p>
+            <form id="signup" class="mt-8 space-y-6" onsubmit="return false;">
+                <div>
+                    <label for="signup-username" class="sr-only">Username</label>
+                    <input id="signup-username" name="username" type="text" required class="w-full p-3 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-md" placeholder="Username">
+                </div>
+                <div>
+                    <label for="signup-password" class="sr-only">Password</label>
+                    <input id="signup-password" name="password" type="password" required class="w-full p-3 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-md" placeholder="Password">
+                </div>
+                <button id="signup-btn" class="w-full py-3 px-4 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700">Create Account</button>
+                <p id="signup-error" class="text-sm text-center text-red-500 hidden"></p>
+                <p class="text-sm text-center text-slate-500 dark:text-slate-400">
+                    Already have an account? 
+                    <button type="button" id="show-login" class="font-medium text-indigo-600 hover:text-indigo-500">Log In</button>
+                </p>
+            </form>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const loginForm = document.getElementById('login-form');
+    const signupForm = document.getElementById('signup-form');
+    const showSignupBtn = document.getElementById('show-signup');
+    const showLoginBtn = document.getElementById('show-login');
+
+    const loginBtn = document.getElementById('login-btn');
+    const signupBtn = document.getElementById('signup-btn');
+
+    const loginError = document.getElementById('login-error');
+    const signupError = document.getElementById('signup-error');
+
+    // --- Form Toggling ---
+    showSignupBtn.addEventListener('click', () => {
+        loginForm.classList.add('hidden');
+        signupForm.classList.remove('hidden');
+    });
+    showLoginBtn.addEventListener('click', () => {
+        signupForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+    });
+
+    // --- Login Logic ---
+    loginBtn.addEventListener('click', async () => {
+        const username = document.getElementById('login-username').value;
+        const password = document.getElementById('login-password').value;
+        loginError.classList.add('hidden');
+
+        try {
+            const res = await fetch('/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+            
+            if (data.success) {
+                window.location.href = '/'; // Redirect to main app page
+            } else {
+                loginError.textContent = data.message;
+                loginError.classList.remove('hidden');
+            }
+        } catch (err) {
+            loginError.textContent = 'Could not connect to server.';
+            loginError.classList.remove('hidden');
+        }
+    });
+
+    // --- Signup Logic ---
+    signupBtn.addEventListener('click', async () => {
+        const username = document.getElementById('signup-username').value;
+        const password = document.getElementById('signup-password').value;
+        signupError.classList.add('hidden');
+
+        try {
+            const res = await fetch('/signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                // Show login form and tell them to log in
+                signupForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+                loginError.textContent = "Account created! Please log in.";
+                loginError.classList.remove('hidden');
+            } else {
+                signupError.textContent = data.message;
+                signupError.classList.remove('hidden');
+            }
+        } catch (err) {
+            signupError.textContent = 'Could not connect to server.';
+            signupError.classList.remove('hidden');
+        }
+    });
+
+    // --- Theme Toggle ---
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeIconLight = document.getElementById('theme-icon-light');
+    const themeIconDark = document.getElementById('theme-icon-dark');
+    
+    const applyTheme = (theme) => {
+        if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+            themeIconLight.classList.remove('hidden');
+            themeIconDark.classList.add('hidden');
+            localStorage.setItem('theme', 'dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+            themeIconLight.classList.add('hidden');
+            themeIconDark.classList.remove('hidden');
+            localStorage.setItem('theme', 'light');
+        }
+    };
+    themeToggle.addEventListener('click', () => {
+        const currentTheme = localStorage.getItem('theme') || 'light';
+        applyTheme(currentTheme === 'light' ? 'dark' : 'light');
+    });
+    const savedTheme = localStorage.getItem('theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(savedTheme || (prefersDark ? 'dark' : 'light'));
+});
+</script>
+
+</body>
+</html>
