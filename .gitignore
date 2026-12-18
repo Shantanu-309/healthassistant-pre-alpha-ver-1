@@ -1,0 +1,8 @@
+# Secrets
+.env
+
+# Local environment and runtime files
+.venv/
+flask_session/
+__pycache__/
+*.pyc

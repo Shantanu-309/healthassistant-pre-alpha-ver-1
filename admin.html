@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Admin Portal - AI Health Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+      tailwind.config = { darkMode: 'class' };
+      if ((localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark') {
+          document.documentElement.classList.add('dark');
+      }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-btn.active { background-color: rgb(79 70 229) !important; color: white; border-color: rgb(79 70 229) !important; }
+        .qr svg { width: 200px; height: 200px; background: white; border-radius: 0.5rem; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 min-h-screen">
+
+    <div id="view-loading" class="flex items-center justify-center min-h-screen text-slate-500">Loading…</div>
+
+    <!-- Sign-in card: setup / login / two-factor / blocked -->
+    <div id="view-auth" class="hidden flex items-center justify-center min-h-screen p-4">
+        <div class="w-full max-w-md p-8 bg-white dark:bg-slate-800 shadow-xl rounded-lg">
+            <div class="flex items-center justify-center mb-2">
+                <svg class="w-8 h-8 text-indigo-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                <h1 id="auth-title" class="text-2xl font-bold text-slate-900 dark:text-white">Admin Login</h1>
+            </div>
+            <p id="auth-subtitle" class="text-center text-sm text-slate-500 dark:text-slate-400 mb-6"></p>
+            <p id="auth-notice" class="hidden mb-4 p-3 text-sm rounded-md bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200"></p>
+
+            <form id="auth-form" class="space-y-4" onsubmit="return false;">
+                <div id="auth-credentials" class="space-y-4">
+                    <input id="auth-username" type="text" autocomplete="username" placeholder="Admin username" class="input w-full">
+                    <input id="auth-password" type="password" autocomplete="current-password" placeholder="Password" class="input w-full">
+                    <input id="auth-password-confirm" type="password" autocomplete="new-password" placeholder="Confirm password" class="input w-full hidden">
+                </div>
+                <input id="auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code or backup code" class="input w-full hidden text-center tracking-widest">
+                <button id="auth-submit" class="w-full py-3 px-4 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 disabled:opacity-50">Log In</button>
+                <p id="auth-error" class="text-sm text-center text-red-500 hidden"></p>
+            </form>
+            <p class="mt-6 text-center text-sm"><a href="/" class="text-indigo-600 hover:text-indigo-500">← Back to the app</a></p>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="view-dashboard" class="hidden">
+        <header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-6 py-4 flex flex-wrap gap-3 items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Admin Portal</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Signed in as <span id="admin-name" class="font-medium"></span> · auto sign-out after <span id="idle-minutes">30</span> min idle</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="/" class="px-3 py-1.5 text-sm rounded-md border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700">Open app</a>
+                <button id="logout-btn" class="px-3 py-1.5 text-sm rounded-md bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 hover:opacity-90">Log out</button>
+            </div>
+        </header>
+
+        <nav class="px-6 pt-4 max-w-6xl mx-auto flex flex-wrap gap-2" id="tabs">
+            <button class="tab-btn px-4 py-2 text-sm font-medium rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" data-tab="overview">Overview</button>
+            <button class="tab-btn px-4 py-2 text-sm font-medium rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" data-tab="keys">API Keys</button>
+            <button class="tab-btn px-4 py-2 text-sm font-medium rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" data-tab="users">Users</button>
+            <button class="tab-btn px-4 py-2 text-sm font-medium rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" data-tab="settings">Settings</button>
+            <button class="tab-btn px-4 py-2 text-sm font-medium rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" data-tab="security">Security</button>
+            <button class="tab-btn px-4 py-2 text-sm font-medium rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" data-tab="audit">Audit Log</button>
+        </nav>
+
+        <main class="max-w-6xl mx-auto p-6">
+            <div id="alerts" class="space-y-2 mb-6"></div>
+
+            <!-- Overview -->
+            <section data-panel="overview" class="space-y-6">
+                <div id="stats" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="card">
+                        <h2 class="text-lg font-semibold mb-4">System Health</h2>
+                        <dl id="health" class="space-y-2 text-sm"></dl>
+                    </div>
+                    <div class="card">
+                        <h2 class="text-lg font-semibold mb-4">AI Requests (last 7 days)</h2>
+                        <div id="usage-chart" class="flex items-end gap-2 h-40"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-semibold">Recent AI Errors</h2>
+                        <button class="refresh text-sm text-indigo-600 hover:text-indigo-500">Refresh</button>
+                    </div>
+                    <div id="errors" class="text-sm"></div>
+                    <p class="mt-3 text-xs text-slate-400">Cleared when the server restarts. 429 = a free limit was reached (the key is paused and the next one is used). 401/403 = the key is invalid.</p>
+                </div>
+            </section>
+
+            <!-- API Keys -->
+            <section data-panel="keys" class="hidden space-y-6">
+                <div class="card">
+                    <h2 class="text-lg font-semibold mb-1">How keys are used</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Keys are encrypted in the database and never shown to users. Gemini is tried first, then OpenRouter, then Groq. Within each provider, keys are tried top to bottom: when one hits its limit it is paused automatically (1 minute, or 1 hour for daily limits) and the next key takes over. Add as many keys as you like.</p>
+                </div>
+                <div id="provider-cards" class="space-y-6"></div>
+            </section>
+
+            <!-- Users -->
+            <section data-panel="users" class="hidden space-y-4">
+                <div class="card">
+                    <div class="flex flex-wrap gap-3 items-center justify-between mb-4">
+                        <h2 class="text-lg font-semibold">Users</h2>
+                        <input id="user-search" type="search" placeholder="Search username…" class="input w-64">
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="text-left text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                                <tr><th class="py-2 pr-4">Username</th><th class="py-2 pr-4">Joined</th><th class="py-2 pr-4">Last login</th><th class="py-2 pr-4">Sessions</th><th class="py-2 pr-4">AI today</th><th class="py-2 pr-4">Status</th><th class="py-2 text-right">Actions</th></tr>
+                            </thead>
+                            <tbody id="users-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings -->
+            <section data-panel="settings" class="hidden space-y-6">
+                <div class="card space-y-6">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <h3 class="font-semibold">Maintenance mode</h3>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">Users see a "we'll be right back" page and can't sign in. The admin portal keeps working.</p>
+                        </div>
+                        <label class="toggle"><input type="checkbox" id="set-maintenance"><span></span></label>
+                    </div>
+                    <div>
+                        <label for="set-maintenance-message" class="block text-sm font-medium mb-1">Maintenance message</label>
+                        <textarea id="set-maintenance-message" rows="2" class="input w-full"></textarea>
+                    </div>
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <h3 class="font-semibold">Allow new sign-ups</h3>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">Turn off to stop new accounts being created. Existing users can still sign in.</p>
+                        </div>
+                        <label class="toggle"><input type="checkbox" id="set-signups"><span></span></label>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold">Daily AI requests per user</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mb-2">Protects your free quota from one person using it all. A full diagnosis uses about 5–8 requests. 0 = unlimited.</p>
+                        <input id="set-daily-limit" type="number" min="0" max="10000" class="input w-40">
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button id="save-settings" class="btn-primary">Save settings</button>
+                        <p id="settings-msg" class="text-sm hidden"></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Security -->
+            <section data-panel="security" class="hidden space-y-6">
+                <div class="card">
+                    <h2 class="text-lg font-semibold mb-1">Two-factor authentication</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Requires a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy) in addition to your password. Strongly recommended.</p>
+                    <div id="twofa"></div>
+                </div>
+                <div class="card">
+                    <h2 class="text-lg font-semibold mb-4">Change admin password</h2>
+                    <form class="grid grid-cols-1 sm:grid-cols-3 gap-3" onsubmit="return false;">
+                        <input id="current-password" type="password" autocomplete="current-password" placeholder="Current password" class="input">
+                        <input id="new-password" type="password" autocomplete="new-password" placeholder="New password (10+ characters)" class="input">
+                        <button id="password-btn" class="btn-primary">Update password</button>
+                    </form>
+                    <p id="password-msg" class="mt-3 text-sm hidden"></p>
+                </div>
+                <div class="card">
+                    <h2 class="text-lg font-semibold mb-4">Recent admin sign-ins</h2>
+                    <div id="recent-logins" class="text-sm"></div>
+                </div>
+                <div class="card">
+                    <h2 class="text-lg font-semibold mb-2">Protections in place</h2>
+                    <ul class="text-sm text-slate-600 dark:text-slate-300 list-disc pl-5 space-y-1">
+                        <li>API keys and two-factor secrets are encrypted in the database.</li>
+                        <li>5 wrong admin sign-ins lock that address out for 15 minutes; users get 10 tries.</li>
+                        <li>Admin sessions end after 30 minutes of inactivity.</li>
+                        <li>Deleting a user or turning off two-factor requires your password again.</li>
+                        <li>Every admin action and sign-in attempt is recorded in the Audit Log.</li>
+                        <li>Locked out? On the server computer run <code class="px-1 rounded bg-slate-100 dark:bg-slate-700">python manage.py reset-password</code> or <code class="px-1 rounded bg-slate-100 dark:bg-slate-700">python manage.py disable-2fa</code>.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Audit log -->
+            <section data-panel="audit" class="hidden">
+                <div class="card">
+                    <div class="flex flex-wrap gap-3 items-center justify-between mb-4">
+                        <h2 class="text-lg font-semibold">Audit Log</h2>
+                        <div class="flex gap-2">
+                            <select id="audit-filter" class="input">
+                                <option value="">All activity</option>
+                                <option value="admin_login">Admin sign-ins</option>
+                                <option value="admin_2fa">Two-factor</option>
+                                <option value="api_key">API keys</option>
+                                <option value="user_">Users</option>
+                                <option value="settings">Settings</option>
+                            </select>
+                            <button class="refresh px-3 text-sm text-indigo-600 hover:text-indigo-500">Refresh</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="text-left text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                                <tr><th class="py-2 pr-4">Time</th><th class="py-2 pr-4">Who</th><th class="py-2 pr-4">Action</th><th class="py-2 pr-4">Details</th><th class="py-2 pr-4">IP</th><th class="py-2">Result</th></tr>
+                            </thead>
+                            <tbody id="audit-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="modal-root"></div>
+
+    <style type="text/tailwindcss">
+        .input { @apply p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 rounded-md; }
+        .card { @apply bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6; }
+        .btn-primary { @apply py-2.5 px-4 bg-indigo-600 text-white text-sm font-semibold rounded-md hover:bg-indigo-700 disabled:opacity-50; }
+        .btn { @apply px-3 py-1.5 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40; }
+        .btn-danger { @apply px-3 py-1.5 text-xs font-medium rounded-md text-red-600 border border-red-200 dark:border-red-900 hover:bg-red-50 dark:hover:bg-red-950 disabled:opacity-40; }
+        .badge { @apply px-2 py-0.5 text-xs rounded-full font-medium; }
+        .toggle { @apply relative inline-flex items-center cursor-pointer shrink-0; }
+        .toggle input { @apply sr-only; }
+        .toggle span { @apply w-11 h-6 rounded-full bg-slate-300 dark:bg-slate-600 transition relative; }
+        .toggle span::after { content: ''; @apply absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition; }
+        .toggle input:checked + span { @apply bg-indigo-600; }
+        .toggle input:checked + span::after { @apply translate-x-5; }
+    </style>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const $ = (id) => document.getElementById(id);
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const fmtDate = (iso) => iso ? new Date(iso).toLocaleString() : '—';
+    const views = ['view-loading', 'view-auth', 'view-dashboard'];
+    const show = (id) => views.forEach(v => $(v).classList.toggle('hidden', v !== id));
+
+    const api = async (url, options = {}) => {
+        const res = await fetch(url, {
+            ...options,
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch', ...(options.headers || {}) },
+            body: options.body ? JSON.stringify(options.body) : undefined
+        });
+        let data = {};
+        try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
+        const isAuthCall = url.startsWith('/admin/api/login') || url === '/admin/api/status';
+        if (res.status === 401 && !isAuthCall) {
+            showAuth('login', data.message || 'Please sign in again.');
+            throw new Error(data.message || 'Signed out');
+        }
+        return { ok: res.ok && data.success !== false, status: res.status, data };
+    };
+
+    const setMessage = (el, text, ok) => {
+        el.textContent = text;
+        el.classList.remove('hidden', 'text-red-500', 'text-green-600', 'dark:text-green-400');
+        el.classList.add(...(ok ? ['text-green-600', 'dark:text-green-400'] : ['text-red-500']));
+    };
+
+    // ----- Modal dialog (used for passwords, renames and confirmations) -----
+    const modal = ({ title, message = '', fields = [], confirmLabel = 'Confirm', danger = false, html = '' }) => new Promise(resolve => {
+        const root = $('modal-root');
+        root.innerHTML = `
+            <div class="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
+                <form class="bg-white dark:bg-slate-800 rounded-lg shadow-2xl p-6 w-full max-w-md space-y-4" onsubmit="return false;">
+                    <h3 class="text-lg font-semibold">${escapeHtml(title)}</h3>
+                    ${message ? `<p class="text-sm text-slate-600 dark:text-slate-300">${escapeHtml(message)}</p>` : ''}
+                    ${html}
+                    ${fields.map(f => `
+                        <div>
+                            <label class="block text-sm font-medium mb-1">${escapeHtml(f.label)}</label>
+                            <input name="${f.name}" type="${f.type || 'text'}" value="${escapeHtml(f.value || '')}" placeholder="${escapeHtml(f.placeholder || '')}" autocomplete="${f.type === 'password' ? 'new-password' : 'off'}" class="input w-full">
+                        </div>`).join('')}
+                    <div class="flex justify-end gap-2 pt-2">
+                        ${confirmLabel ? '<button type="button" data-cancel class="px-4 py-2 text-sm rounded-md border border-slate-300 dark:border-slate-600">Cancel</button>' : ''}
+                        <button type="submit" data-confirm class="px-4 py-2 text-sm font-semibold rounded-md text-white ${danger ? 'bg-red-600 hover:bg-red-700' : 'bg-indigo-600 hover:bg-indigo-700'}">${escapeHtml(confirmLabel || 'Done')}</button>
+                    </div>
+                </form>
+            </div>`;
+        const form = root.querySelector('form');
+        const close = (value) => { root.innerHTML = ''; resolve(value); };
+        form.querySelector('[data-cancel]')?.addEventListener('click', () => close(null));
+        form.addEventListener('submit', () => {
+            const values = {};
+            fields.forEach(f => { values[f.name] = form.elements[f.name].value; });
+            close(values);
+        });
+        form.querySelector('input')?.focus();
+    });
+
+    const showBackupCodes = (codes) => {
+        const text = `AI Health Assistant - admin backup codes\nEach code works once. Keep them somewhere safe.\n\n${codes.join('\n')}\n`;
+        const href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+        return modal({
+            title: 'Save your backup codes',
+            message: 'If you lose your phone, each of these codes lets you sign in once. They will not be shown again.',
+            html: `<div class="grid grid-cols-2 gap-2 font-mono text-sm p-3 rounded-md bg-slate-100 dark:bg-slate-900">${codes.map(c => `<span>${escapeHtml(c)}</span>`).join('')}</div>
+                   <a href="${href}" download="admin-backup-codes.txt" class="inline-block text-sm text-indigo-600 hover:text-indigo-500">Download as a text file</a>`,
+            confirmLabel: "I've saved them"
+        });
+    };
+
+    // ----- Sign-in -----
+    let authMode = 'login';
+
+    const showAuth = (mode, notice = '') => {
+        authMode = mode;
+        const titles = { setup: 'Create Admin Account', login: 'Admin Login', '2fa': 'Two-Factor Check', blocked: 'Admin Setup Required' };
+        const subtitles = {
+            setup: 'One-time setup. This account will be the only one that can manage the app.',
+            login: 'Authorized personnel only.',
+            '2fa': 'Enter the 6-digit code from your authenticator app, or one of your backup codes.',
+            blocked: 'No admin account exists yet. For security, the first admin can only be created on the server computer (open /admin there, or run "python manage.py create-admin").'
+        };
+        $('auth-title').textContent = titles[mode];
+        $('auth-subtitle').textContent = subtitles[mode];
+        $('auth-notice').textContent = notice;
+        $('auth-notice').classList.toggle('hidden', !notice);
+        $('auth-form').classList.toggle('hidden', mode === 'blocked');
+        $('auth-credentials').classList.toggle('hidden', mode === '2fa');
+        $('auth-code').classList.toggle('hidden', mode !== '2fa');
+        $('auth-password-confirm').classList.toggle('hidden', mode !== 'setup');
+        $('auth-password').autocomplete = mode === 'setup' ? 'new-password' : 'current-password';
+        $('auth-submit').textContent = mode === 'setup' ? 'Create admin account' : mode === '2fa' ? 'Verify' : 'Log In';
+        $('auth-error').classList.add('hidden');
+        show('view-auth');
+        (mode === '2fa' ? $('auth-code') : $('auth-username')).focus();
+    };
+
+    $('auth-submit').addEventListener('click', async () => {
+        let res;
+        $('auth-submit').disabled = true;
+        try {
+            if (authMode === '2fa') {
+                res = await api('/admin/api/login/2fa', { method: 'POST', body: { code: $('auth-code').value } });
+            } else {
+                const username = $('auth-username').value.trim();
+                const password = $('auth-password').value;
+                if (authMode === 'setup' && password !== $('auth-password-confirm').value) {
+                    return setMessage($('auth-error'), 'Passwords do not match.', false);
+                }
+                res = await api(authMode === 'setup' ? '/admin/api/setup' : '/admin/api/login', { method: 'POST', body: { username, password } });
+            }
+        } finally {
+            $('auth-submit').disabled = false;
+        }
+        if (!res.ok) {
+            if (res.status === 401 && authMode === '2fa' && /timed out/.test(res.data.message || '')) showAuth('login', res.data.message);
+            return setMessage($('auth-error'), res.data.message || 'Something went wrong.', false);
+        }
+        $('auth-password').value = '';
+        $('auth-password-confirm').value = '';
+        $('auth-code').value = '';
+        if (res.data.need_2fa) return showAuth('2fa');
+        init();
+    });
+
+    $('logout-btn').addEventListener('click', async () => {
+        await api('/admin/api/logout', { method: 'POST' });
+        showAuth('login', 'You have been signed out.');
+    });
+
+    // ----- Tabs -----
+    const loaders = {};
+    let currentTab = 'overview';
+    const openTab = (tab) => {
+        currentTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        document.querySelectorAll('[data-panel]').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== tab));
+        loaders[tab]?.().catch(e => console.error(e));
+    };
+    $('tabs').addEventListener('click', (e) => { const b = e.target.closest('.tab-btn'); if (b) openTab(b.dataset.tab); });
+    document.querySelectorAll('.refresh').forEach(b => b.addEventListener('click', () => openTab(currentTab)));
+
+    // ----- Overview -----
+    const statCard = (label, value, sub = '') => `
+        <div class="card !p-5">
+            <p class="text-sm text-slate-500 dark:text-slate-400">${escapeHtml(label)}</p>
+            <p class="text-3xl font-bold mt-1">${escapeHtml(value)}</p>
+            ${sub ? `<p class="text-xs text-slate-400 mt-1">${escapeHtml(sub)}</p>` : ''}
+        </div>`;
+
+    const healthRow = (label, value, state) => {
+        const color = { good: 'bg-green-500', warn: 'bg-amber-500', bad: 'bg-red-500', info: 'bg-slate-400' }[state];
+        return `<div class="flex items-center justify-between"><dt class="text-slate-500 dark:text-slate-400">${escapeHtml(label)}</dt>
+                <dd class="flex items-center gap-2 font-medium"><span class="w-2 h-2 rounded-full ${color}"></span>${escapeHtml(value)}</dd></div>`;
+    };
+
+    const fmtUptime = (s) => s < 3600 ? `${Math.floor(s / 60)} min` : s < 86400 ? `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min` : `${Math.floor(s / 86400)} days`;
+
+    const renderAlerts = (health, twofaEnabled) => {
+        const alerts = [];
+        if (health.keys_usable === 0) alerts.push(['bad', 'No usable API keys. Users cannot get answers until you add one in API Keys.']);
+        else if (health.keys_invalid) alerts.push(['warn', `${health.keys_invalid} API key(s) are invalid or unreadable. Check the API Keys tab.`]);
+        if (health.maintenance_mode) alerts.push(['warn', 'Maintenance mode is ON. Users cannot use the app.']);
+        if (!twofaEnabled) alerts.push(['warn', 'Two-factor authentication is off. Turn it on in the Security tab.']);
+        const styles = { bad: 'bg-red-50 dark:bg-red-950 text-red-800 dark:text-red-200 border-red-200 dark:border-red-900', warn: 'bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-900' };
+        $('alerts').innerHTML = alerts.map(([level, text]) => `<div class="p-3 rounded-md border text-sm ${styles[level]}">${escapeHtml(text)}</div>`).join('');
+    };
+
+    const renderErrors = (errors) => {
+        $('errors').innerHTML = !errors.length
+            ? '<p class="text-slate-500 dark:text-slate-400">No errors since the server started.</p>'
+            : `<div class="space-y-2">${errors.map(e => `
+                <div class="p-3 rounded-md bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <div class="flex flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
+                        <span>${escapeHtml(fmtDate(e.time))}</span>
+                        <span class="font-semibold text-slate-700 dark:text-slate-200">${escapeHtml(e.provider)}</span>
+                        <span>${escapeHtml(e.stage)}</span>
+                    </div>
+                    <p class="break-words">${escapeHtml(e.message)}</p>
+                </div>`).join('')}</div>`;
+    };
+
+    const renderUsageChart = (byDay) => {
+        const days = [...Array(7)].map((_, i) => {
+            const d = new Date(); d.setDate(d.getDate() - (6 - i));
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            return { label: d.toLocaleDateString(undefined, { weekday: 'short' }), value: byDay[key] || 0 };
+        });
+        const max = Math.max(1, ...days.map(d => d.value));
+        $('usage-chart').innerHTML = days.map(d => `
+            <div class="flex-1 flex flex-col items-center justify-end h-full gap-1">
+                <span class="text-xs text-slate-500">${d.value}</span>
+                <div class="w-full rounded-t bg-indigo-500" style="height:${Math.max(2, d.value / max * 100)}%"></div>
+                <span class="text-xs text-slate-400">${escapeHtml(d.label)}</span>
+            </div>`).join('');
+    };
+
+    loaders.overview = async () => {
+        const [overview, sec] = await Promise.all([api('/admin/api/overview'), api('/admin/api/security')]);
+        if (!overview.ok) return;
+        const { stats, health, usage_by_day, recent_errors } = overview.data;
+        $('stats').innerHTML =
+            statCard('Users', stats.users, `${stats.active_users_7d} active this week${stats.disabled_users ? ` · ${stats.disabled_users} disabled` : ''}`) +
+            statCard('Diagnostic sessions', stats.sessions) +
+            statCard('Completed reports', stats.reports) +
+            statCard('AI requests today', stats.ai_requests_today);
+        $('health').innerHTML = [
+            healthRow('Database', health.database, 'good'),
+            healthRow('Usable API keys', `${health.keys_usable} of ${health.keys_total}`, health.keys_usable ? 'good' : 'bad'),
+            healthRow('Invalid / unreadable keys', health.keys_invalid, health.keys_invalid ? 'warn' : 'good'),
+            healthRow('Keys paused (limit reached)', health.keys_cooling_down, health.keys_cooling_down ? 'warn' : 'good'),
+            healthRow('Maintenance mode', health.maintenance_mode ? 'On' : 'Off', health.maintenance_mode ? 'warn' : 'good'),
+            healthRow('New sign-ups', health.signups_enabled ? 'Allowed' : 'Closed', 'info'),
+            healthRow('HTTPS-only cookies', health.https_cookies ? 'On' : 'Off (enable on Azure)', health.https_cookies ? 'good' : 'info'),
+            healthRow('Server uptime', fmtUptime(health.uptime_seconds), 'info'),
+            healthRow('Server time', fmtDate(health.server_time), 'info')
+        ].join('');
+        renderUsageChart(usage_by_day);
+        renderErrors(recent_errors);
+        renderAlerts(health, sec.ok && sec.data.totp_enabled);
+    };
+
+    // ----- API keys -----
+    const PROVIDER_INFO = {
+        gemini: { role: 'Default', hint: 'Starts with AIza. Create free keys at aistudio.google.com (each Google project has its own limits).' },
+        openrouter: { role: 'Fallback', hint: 'Starts with sk-or-v1-. Create keys at openrouter.ai/keys.' },
+        groq: { role: 'Fallback', hint: 'Starts with gsk_. Create keys at console.groq.com/keys.' }
+    };
+
+    const keyBadges = (k) => {
+        const badges = [];
+        if (k.unreadable) badges.push('<span class="badge bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200">Unreadable: replace it</span>');
+        else if (k.status === 'invalid') badges.push('<span class="badge bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-200">Invalid: replace or test</span>');
+        else if (!k.is_enabled) badges.push('<span class="badge bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Disabled</span>');
+        else badges.push('<span class="badge bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">Active</span>');
+        k.cooldowns.forEach(c => badges.push(`<span class="badge bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200" title="Limit reached on ${escapeHtml(c.model)}">Paused ${Math.ceil(c.seconds_left / 60)} min · ${escapeHtml(c.model.replace(/^.*\//, ''))}</span>`));
+        return badges.join(' ');
+    };
+
+    const keyRow = (k, index, total) => `
+        <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-4 ${k.is_enabled ? '' : 'opacity-70'}" data-key-id="${k.id}">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0">
+                    <div class="flex flex-col">
+                        <button data-action="up" ${index === 0 ? 'disabled' : ''} title="Try earlier" class="px-1 text-slate-400 hover:text-indigo-500 disabled:opacity-20">▲</button>
+                        <button data-action="down" ${index === total - 1 ? 'disabled' : ''} title="Try later" class="px-1 text-slate-400 hover:text-indigo-500 disabled:opacity-20">▼</button>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-mono text-slate-400">#${index + 1}</span>
+                            <h4 class="font-semibold">${escapeHtml(k.label)}</h4>
+                            <span class="font-mono text-xs text-slate-500">${escapeHtml(k.hint || '')}</span>
+                            ${keyBadges(k)}
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            ✓ ${k.success_count} successful · ✗ ${k.failure_count} failed · last used ${escapeHtml(fmtDate(k.last_used_at))} · added ${escapeHtml(fmtDate(k.created_at))}
+                        </p>
+                        ${k.last_error ? `<p class="text-xs text-red-500 mt-1 break-words" title="${escapeHtml(k.last_error)}">Last error (${escapeHtml(fmtDate(k.last_error_at))}): ${escapeHtml(k.last_error.slice(0, 140))}</p>` : ''}
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button data-action="test" class="btn">Test</button>
+                    <button data-action="toggle" class="btn">${k.is_enabled ? 'Disable' : 'Enable'}</button>
+                    <button data-action="rename" class="btn">Rename</button>
+                    <button data-action="replace" class="btn">Replace key</button>
+                    <button data-action="remove" class="btn-danger">Remove</button>
+                </div>
+            </div>
+            <p class="key-msg mt-2 text-sm hidden"></p>
+        </div>`;
+
+    const providerCard = (provider, label, keys) => {
+        const info = PROVIDER_INFO[provider];
+        return `
+        <div class="card" data-provider="${provider}">
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+                <h3 class="text-lg font-semibold">${escapeHtml(label)}</h3>
+                <span class="text-xs text-indigo-600 dark:text-indigo-300 font-medium">${info.role}</span>
+                <span class="text-xs text-slate-400">${keys.length} key${keys.length === 1 ? '' : 's'}</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">${escapeHtml(info.hint)}</p>
+            <div class="space-y-3">${keys.length ? keys.map((k, i) => keyRow(k, i, keys.length)).join('') : '<p class="text-sm text-slate-500">No keys yet.</p>'}</div>
+            <div class="add-form hidden mt-4 p-4 rounded-lg border border-dashed border-indigo-300 dark:border-indigo-700 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input name="label" type="text" maxlength="60" placeholder="Nickname (e.g. Personal account)" class="input">
+                    <input name="key" type="password" autocomplete="off" placeholder="Paste the API key" class="input sm:col-span-2">
+                </div>
+                <div class="flex items-center gap-2">
+                    <button data-action="add-save" class="btn-primary">Save key</button>
+                    <button data-action="add-cancel" class="btn">Cancel</button>
+                    <p class="add-msg text-sm hidden"></p>
+                </div>
+            </div>
+            <button data-action="add-open" class="mt-4 w-full py-2.5 rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-600 text-sm font-medium text-slate-500 hover:border-indigo-400 hover:text-indigo-500">+ Add another key</button>
+        </div>`;
+    };
+
+    loaders.keys = async () => {
+        const res = await api('/admin/api/keys');
+        if (!res.ok) return;
+        const { keys, providers } = res.data;
+        $('provider-cards').innerHTML = ['gemini', 'openrouter', 'groq'].filter(id => providers[id])
+            .map(id => providerCard(id, providers[id], keys.filter(k => k.provider === id))).join('');
+    };
+
+    $('provider-cards').addEventListener('click', async (event) => {
+        const button = event.target.closest('button[data-action]');
+        if (!button) return;
+        const action = button.dataset.action;
+        const card = button.closest('[data-provider]');
+        const row = button.closest('[data-key-id]');
+        const keyId = row?.dataset.keyId;
+        const msg = row?.querySelector('.key-msg');
+
+        if (action === 'add-open') {
+            card.querySelector('.add-form').classList.remove('hidden');
+            button.classList.add('hidden');
+            return card.querySelector('.add-form input[name="label"]').focus();
+        }
+        if (action === 'add-cancel') {
+            card.querySelector('.add-form').classList.add('hidden');
+            return card.querySelector('[data-action="add-open"]').classList.remove('hidden');
+        }
+        if (action === 'add-save') {
+            const form = card.querySelector('.add-form');
+            button.disabled = true;
+            const res = await api('/admin/api/keys', { method: 'POST', body: {
+                provider: card.dataset.provider,
+                label: form.querySelector('[name="label"]').value,
+                key: form.querySelector('[name="key"]').value
+            } });
+            button.disabled = false;
+            if (!res.ok) return setMessage(form.querySelector('.add-msg'), res.data.message || 'Could not save.', false);
+            await loaders.keys();
+            const newRow = $('provider-cards').querySelector(`[data-key-id="${res.data.id}"]`);
+            if (newRow) {
+                setMessage(newRow.querySelector('.key-msg'), 'Saved. Testing…', true);
+                const test = await api(`/admin/api/keys/${res.data.id}/test`, { method: 'POST' });
+                await loaders.keys();
+                const fresh = $('provider-cards').querySelector(`[data-key-id="${res.data.id}"] .key-msg`);
+                if (fresh) setMessage(fresh, test.data.message || (test.ok ? 'Key is valid.' : 'Test failed.'), test.ok);
+            }
+            return;
+        }
+
+        let res;
+        let note = '';
+        if (action === 'up' || action === 'down') {
+            res = await api(`/admin/api/keys/${keyId}/move`, { method: 'POST', body: { direction: action } });
+        } else if (action === 'test') {
+            setMessage(msg, 'Testing…', true);
+            res = await api(`/admin/api/keys/${keyId}/test`, { method: 'POST' });
+            await loaders.keys();
+            const fresh = $('provider-cards').querySelector(`[data-key-id="${keyId}"] .key-msg`);
+            return setMessage(fresh, res.data.message || (res.ok ? 'Key is valid.' : 'Test failed.'), res.ok);
+        } else if (action === 'toggle') {
+            res = await api(`/admin/api/keys/${keyId}`, { method: 'PATCH', body: { is_enabled: button.textContent.trim() === 'Enable' } });
+        } else if (action === 'rename') {
+            const values = await modal({ title: 'Rename key', fields: [{ name: 'label', label: 'Nickname', value: row.querySelector('h4').textContent }], confirmLabel: 'Save' });
+            if (!values) return;
+            res = await api(`/admin/api/keys/${keyId}`, { method: 'PATCH', body: { label: values.label } });
+        } else if (action === 'replace') {
+            const values = await modal({ title: 'Replace key', message: 'Paste the new key. The nickname, order and history stay the same.', fields: [{ name: 'key', label: 'New API key', type: 'password' }], confirmLabel: 'Replace' });
+            if (!values) return;
+            res = await api(`/admin/api/keys/${keyId}`, { method: 'PATCH', body: { key: values.key } });
+            note = 'Key replaced. Click Test to verify it.';
+        } else if (action === 'remove') {
+            const values = await modal({ title: 'Remove this key?', message: 'The app will stop using it immediately. This cannot be undone.', confirmLabel: 'Remove', danger: true });
+            if (!values) return;
+            res = await api(`/admin/api/keys/${keyId}`, { method: 'DELETE' });
+        }
+        if (res && !res.ok) return setMessage(msg, res.data.message || 'Something went wrong.', false);
+        await loaders.keys();
+        if (note) {
+            const fresh = $('provider-cards').querySelector(`[data-key-id="${keyId}"] .key-msg`);
+            if (fresh) setMessage(fresh, note, true);
+        }
+    });
+
+    // ----- Users -----
+    let searchTimer = null;
+    loaders.users = async () => {
+        const res = await api(`/admin/api/users?search=${encodeURIComponent($('user-search').value.trim())}`);
+        if (!res.ok) return;
+        const users = res.data.users;
+        $('users-body').innerHTML = users.length ? users.map(u => `
+            <tr class="border-b border-slate-100 dark:border-slate-700/50" data-user-id="${u.id}" data-username="${escapeHtml(u.username)}">
+                <td class="py-2 pr-4 font-medium">${escapeHtml(u.username)}</td>
+                <td class="py-2 pr-4 text-slate-500">${escapeHtml(fmtDate(u.created_at))}</td>
+                <td class="py-2 pr-4 text-slate-500">${escapeHtml(fmtDate(u.last_login_at))}</td>
+                <td class="py-2 pr-4">${u.sessions}</td>
+                <td class="py-2 pr-4">${u.requests_today}</td>
+                <td class="py-2 pr-4">${u.is_disabled ? '<span class="badge bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-200">Disabled</span>' : '<span class="badge bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">Active</span>'}</td>
+                <td class="py-2 text-right whitespace-nowrap space-x-1">
+                    <button data-action="toggle" class="btn">${u.is_disabled ? 'Enable' : 'Disable'}</button>
+                    <button data-action="password" class="btn">Reset password</button>
+                    <button data-action="delete" class="btn-danger">Delete</button>
+                </td>
+            </tr>`).join('') : '<tr><td colspan="7" class="py-6 text-center text-slate-500">No users found.</td></tr>';
+    };
+
+    $('user-search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(loaders.users, 300); });
+
+    $('users-body').addEventListener('click', async (event) => {
+        const button = event.target.closest('button[data-action]');
+        if (!button) return;
+        const row = button.closest('tr');
+        const { userId, username } = row.dataset;
+        let res;
+        if (button.dataset.action === 'toggle') {
+            const disable = button.textContent.trim() === 'Disable';
+            if (disable && !(await modal({ title: `Disable ${username}?`, message: 'They will be signed out and unable to sign in until you enable the account again. Their data is kept.', confirmLabel: 'Disable', danger: true }))) return;
+            res = await api(`/admin/api/users/${userId}`, { method: 'PATCH', body: { is_disabled: disable } });
+        } else if (button.dataset.action === 'password') {
+            const values = await modal({ title: `Reset password for ${username}`, message: 'Give the new password to the user privately and ask them to keep it safe.', fields: [{ name: 'password', label: 'New password (8+ characters)', type: 'password' }], confirmLabel: 'Reset password' });
+            if (!values) return;
+            res = await api(`/admin/api/users/${userId}/password`, { method: 'POST', body: { new_password: values.password } });
+            if (res.ok) alert(`Password for ${username} was reset.`);
+        } else {
+            const values = await modal({ title: `Delete ${username}?`, message: 'This permanently deletes the account and all of their diagnostic sessions. Enter your admin password to confirm.', fields: [{ name: 'password', label: 'Your admin password', type: 'password' }], confirmLabel: 'Delete permanently', danger: true });
+            if (!values) return;
+            res = await api(`/admin/api/users/${userId}`, { method: 'DELETE', body: { admin_password: values.password } });
+        }
+        if (res && !res.ok) return alert(res.data.message || 'Something went wrong.');
+        loaders.users();
+    });
+
+    // ----- Settings -----
+    loaders.settings = async () => {
+        const res = await api('/admin/api/settings');
+        if (!res.ok) return;
+        const s = res.data.settings;
+        $('set-maintenance').checked = s.maintenance_mode === '1';
+        $('set-maintenance-message').value = s.maintenance_message;
+        $('set-signups').checked = s.signups_enabled === '1';
+        $('set-daily-limit').value = s.daily_ai_limit;
+    };
+
+    $('save-settings').addEventListener('click', async () => {
+        if ($('set-maintenance').checked && !(await modal({ title: 'Turn on maintenance mode?', message: 'All users will see the maintenance page until you turn it off.', confirmLabel: 'Turn on' }))) return;
+        const res = await api('/admin/api/settings', { method: 'PUT', body: {
+            maintenance_mode: $('set-maintenance').checked,
+            maintenance_message: $('set-maintenance-message').value,
+            signups_enabled: $('set-signups').checked,
+            daily_ai_limit: $('set-daily-limit').value
+        } });
+        setMessage($('settings-msg'), res.ok ? 'Settings saved.' : (res.data.message || 'Could not save.'), res.ok);
+    });
+
+    // ----- Security -----
+    const renderTwoFactor = (sec) => {
+        if (sec.totp_enabled) {
+            $('twofa').innerHTML = `
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="badge bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">On</span>
+                    <span class="text-sm text-slate-500 dark:text-slate-400">${sec.backup_codes_left} backup code${sec.backup_codes_left === 1 ? '' : 's'} left</span>
+                    <button data-2fa="codes" class="btn">New backup codes</button>
+                    <button data-2fa="disable" class="btn-danger">Turn off</button>
+                </div>
+                ${sec.backup_codes_left <= 3 ? '<p class="mt-3 text-sm text-amber-600">You are running low on backup codes. Generate new ones.</p>' : ''}`;
+        } else {
+            $('twofa').innerHTML = `
+                <div class="flex items-center gap-3">
+                    <span class="badge bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200">Off</span>
+                    <button data-2fa="setup" class="btn-primary">Turn on two-factor</button>
+                </div>`;
+        }
+    };
+
+    $('twofa').addEventListener('click', async (event) => {
+        const action = event.target.closest('[data-2fa]')?.dataset['2fa'];
+        if (!action) return;
+        if (action === 'setup') {
+            const setup = await api('/admin/api/2fa/setup', { method: 'POST' });
+            if (!setup.ok) return alert(setup.data.message || 'Could not start setup.');
+            $('twofa').innerHTML = `
+                <div class="flex flex-col sm:flex-row gap-6 items-start">
+                    <div class="qr">${setup.data.qr_svg}</div>
+                    <div class="space-y-3 text-sm">
+                        <p><strong>1.</strong> Open your authenticator app and scan this QR code.</p>
+                        <p class="text-slate-500 dark:text-slate-400">Can't scan? Enter this key manually:<br><code class="font-mono text-xs break-all px-1 rounded bg-slate-100 dark:bg-slate-700">${escapeHtml(setup.data.secret)}</code></p>
+                        <p><strong>2.</strong> Enter the 6-digit code the app shows:</p>
+                        <div class="flex gap-2">
+                            <input id="twofa-code" inputmode="numeric" maxlength="6" placeholder="123456" class="input w-32 text-center tracking-widest">
+                            <button data-2fa="enable" class="btn-primary">Verify &amp; turn on</button>
+                            <button data-2fa="cancel" class="btn">Cancel</button>
+                        </div>
+                        <p id="twofa-msg" class="text-sm hidden"></p>
+                    </div>
+                </div>`;
+            return $('twofa-code').focus();
+        }
+        if (action === 'cancel') return loaders.security();
+        if (action === 'enable') {
+            const res = await api('/admin/api/2fa/enable', { method: 'POST', body: { code: $('twofa-code').value } });
+            if (!res.ok) return setMessage($('twofa-msg'), res.data.message || 'Could not verify.', false);
+            await showBackupCodes(res.data.backup_codes);
+            return loaders.security();
+        }
+        if (action === 'codes') {
+            const values = await modal({ title: 'Generate new backup codes', message: 'Your old backup codes will stop working.', fields: [{ name: 'password', label: 'Your admin password', type: 'password' }], confirmLabel: 'Generate' });
+            if (!values) return;
+            const res = await api('/admin/api/2fa/backup-codes', { method: 'POST', body: { password: values.password } });
+            if (!res.ok) return alert(res.data.message || 'Could not generate codes.');
+            await showBackupCodes(res.data.backup_codes);
+            return loaders.security();
+        }
+        if (action === 'disable') {
+            const values = await modal({ title: 'Turn off two-factor?', message: 'Your account will be protected by your password only.', fields: [
+                { name: 'password', label: 'Your admin password', type: 'password' },
+                { name: 'code', label: 'Current 6-digit code' }
+            ], confirmLabel: 'Turn off', danger: true });
+            if (!values) return;
+            const res = await api('/admin/api/2fa/disable', { method: 'POST', body: values });
+            if (!res.ok) return alert(res.data.message || 'Could not turn off two-factor.');
+            return loaders.security();
+        }
+    });
+
+    loaders.security = async () => {
+        const res = await api('/admin/api/security');
+        if (!res.ok) return;
+        renderTwoFactor(res.data);
+        const logins = res.data.recent_logins;
+        $('recent-logins').innerHTML = logins.length ? `<ul class="space-y-1">${logins.map(l => `
+            <li class="flex flex-wrap gap-2"><span class="text-slate-500">${escapeHtml(fmtDate(l.created_at))}</span>
+            <span class="font-medium">${escapeHtml(l.actor || '')}</span><span class="text-slate-500">${escapeHtml(l.details || '')}</span>
+            <span class="text-slate-400">from ${escapeHtml(l.ip || '?')}</span></li>`).join('')}</ul>` : '<p class="text-slate-500">No sign-ins recorded yet.</p>';
+    };
+
+    $('password-btn').addEventListener('click', async () => {
+        const res = await api('/admin/api/password', { method: 'POST', body: { current_password: $('current-password').value, new_password: $('new-password').value } });
+        setMessage($('password-msg'), res.ok ? 'Password updated.' : (res.data.message || 'Could not update password.'), res.ok);
+        if (res.ok) { $('current-password').value = ''; $('new-password').value = ''; }
+    });
+
+    // ----- Audit log -----
+    const ACTION_LABELS = {
+        admin_setup: 'Admin account created', admin_login: 'Admin signed in', admin_login_failed: 'Failed admin sign-in',
+        admin_login_blocked: 'Sign-in blocked (lockout)', admin_2fa_failed: 'Wrong two-factor code', admin_logout: 'Admin signed out',
+        admin_session_expired: 'Session expired (idle)', admin_password_changed: 'Admin password changed',
+        admin_password_change_denied: 'Password change denied', admin_2fa_enabled: 'Two-factor turned on',
+        admin_2fa_disabled: 'Two-factor turned off', admin_2fa_disable_denied: 'Two-factor change denied',
+        admin_backup_codes_regenerated: 'New backup codes', api_key_added: 'API key added', api_key_updated: 'API key changed',
+        api_key_removed: 'API key removed', api_key_tested: 'API key tested', user_disabled: 'User disabled',
+        user_enabled: 'User enabled', user_password_reset: 'User password reset', user_deleted: 'User deleted',
+        user_delete_denied: 'User deletion denied', settings_changed: 'Settings changed',
+        admin_created_cli: 'Admin created (command line)', admin_password_reset_cli: 'Admin password reset (command line)',
+        admin_2fa_disabled_cli: 'Two-factor turned off (command line)', settings_changed_cli: 'Settings changed (command line)'
+    };
+
+    loaders.audit = async () => {
+        const res = await api(`/admin/api/audit?filter=${encodeURIComponent($('audit-filter').value)}`);
+        if (!res.ok) return;
+        const entries = res.data.entries;
+        $('audit-body').innerHTML = entries.length ? entries.map(e => `
+            <tr class="border-b border-slate-100 dark:border-slate-700/50 align-top">
+                <td class="py-2 pr-4 whitespace-nowrap text-slate-500">${escapeHtml(fmtDate(e.created_at))}</td>
+                <td class="py-2 pr-4">${escapeHtml(e.actor || '—')}</td>
+                <td class="py-2 pr-4 whitespace-nowrap font-medium">${escapeHtml(ACTION_LABELS[e.action] || e.action)}</td>
+                <td class="py-2 pr-4 break-words max-w-md">${escapeHtml(e.details || '')}</td>
+                <td class="py-2 pr-4 text-slate-500">${escapeHtml(e.ip || '')}</td>
+                <td class="py-2">${e.success ? '<span class="badge bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200">OK</span>' : '<span class="badge bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-200">Denied</span>'}</td>
+            </tr>`).join('') : '<tr><td colspan="6" class="py-6 text-center text-slate-500">No activity recorded yet.</td></tr>';
+    };
+    $('audit-filter').addEventListener('change', loaders.audit);
+
+    // ----- Start -----
+    const init = async () => {
+        show('view-loading');
+        const res = await api('/admin/api/status');
+        if (!res.ok) {
+            show('view-auth');
+            $('auth-title').textContent = 'Server problem';
+            $('auth-subtitle').textContent = res.data.message || 'Could not reach the server or database.';
+            $('auth-form').classList.add('hidden');
+            return;
+        }
+        const status = res.data;
+        if (status.logged_in) {
+            $('admin-name').textContent = status.username || 'admin';
+            $('idle-minutes').textContent = status.idle_timeout_minutes;
+            show('view-dashboard');
+            return openTab(currentTab);
+        }
+        if (status.setup_needed) return showAuth(status.setup_allowed ? 'setup' : 'blocked');
+        if (status.pending_2fa) return showAuth('2fa');
+        showAuth('login');
+    };
+
+    init();
+});
+</script>
+</body>
+</html>

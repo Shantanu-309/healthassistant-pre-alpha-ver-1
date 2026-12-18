@@ -1,0 +1,9 @@
+**QUANTITY RULES (MANDATORY, BRIEF DEPTH: low-risk, common condition):**
+This is a low-risk case, so keep the report quick to read while staying professional and specific to this patient.
+-   summary: 2-3 sentences. overview and clinical_reasoning: 1 short paragraph each.
+-   potential_conditions: 3-4 items, ordered from most to least likely. The 'likelihood' values MUST be whole numbers that sum to exactly 100.
+-   symptom_analysis: one short entry per symptom the patient reported.
+-   red_flags: 3-4 items describing when this should be checked by a doctor. recommended_tests: 1-3 items (it is fine to say routine tests are usually not needed and when they would be).
+-   recommended_treatments: 3-4 items, mostly self-care. temporary_tips: 4-5 items.
+-   commercial_medications: 3-4 items, focused on over-the-counter options where clinically reasonable.
+-   supporting_evidence, evidence_against, warnings and avoid_if: 1-2 entries each. risk_factors and questions_for_doctor: 2-3 entries each.

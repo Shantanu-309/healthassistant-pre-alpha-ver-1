@@ -1,0 +1,7 @@
+**QUANTITY RULES (MANDATORY, STANDARD DEPTH: moderate case):**
+-   potential_conditions: 4-6 items, ordered from most to least likely. The 'likelihood' values MUST be whole numbers that sum to exactly 100.
+-   symptom_analysis: one entry per symptom the patient reported (at least 2).
+-   red_flags: 4-5 items. recommended_tests: 3-5 items. recommended_treatments: 4-6 items. temporary_tips: 4-6 items.
+-   commercial_medications: 4-6 items where clinically reasonable, mixing supportive OTC options with prescription options a doctor might consider. Never include medications that are irrelevant or unsafe for this case just to reach the count.
+-   supporting_evidence, evidence_against, warnings and avoid_if: 2-3 entries each. risk_factors and questions_for_doctor: 3-4 entries each.
+-   overview and clinical_reasoning: 1-2 paragraphs each.
