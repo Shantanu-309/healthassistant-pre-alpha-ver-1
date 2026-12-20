@@ -4,14 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Health Diagnosis Assistant (Concept)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script>
-      // Tailwind dark mode configuration
-      tailwind.config = {
-        darkMode: 'class', // Enable class-based dark mode
-      }
-    </script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -68,9 +63,30 @@
         .unit-btn { padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600; border-radius: 9999px; color: #475569; }
         .dark .unit-btn { color: #94a3b8; }
         .unit-btn.active { background: #6366f1; color: #fff !important; }
+        .mode-btn { padding: 0.55rem 0.5rem; font-size: 0.875rem; font-weight: 600; border-radius: 0.45rem; color: #475569; }
+        .dark .mode-btn { color: #94a3b8; }
+        .mode-btn.active { background: #fff; color: #4338ca; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+        .dark .mode-btn.active { background: #334155; color: #c7d2fe; }
+        .member-chip { padding: 0.35rem 0.8rem; font-size: 0.85rem; font-weight: 600; border-radius: 9999px; border: 1px solid #cbd5e1; color: #475569; display: inline-flex; align-items: center; gap: 0.35rem; }
+        .dark .member-chip { border-color: #475569; color: #cbd5e1; }
+        .member-chip.active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+        .member-chip .edit { opacity: .75; font-size: .75rem; }
+        .member-chip .edit:hover { opacity: 1; }
+        .member-tag { font-size: 0.65rem; font-weight: 700; padding: 0 0.4rem; border-radius: 9999px; background: #e0e7ff; color: #3730a3; flex-shrink: 0; }
+        .dark .member-tag { background: #312e81; color: #c7d2fe; }
+        .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(15,23,42,.6); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+        .modal-backdrop.hidden { display: none; }
+        .modal-panel { width: 100%; background: #fff; border-radius: 0.75rem; padding: 1.5rem; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+        .dark .modal-panel { background: #1e293b; }
+        .flag { font-size: 0.7rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 9999px; text-transform: capitalize; white-space: nowrap; }
+        .flag-normal { background: #d1fae5; color: #065f46; } .dark .flag-normal { background: #064e3b; color: #a7f3d0; }
+        .flag-borderline { background: #fef3c7; color: #92400e; } .dark .flag-borderline { background: #78350f; color: #fde68a; }
+        .flag-high, .flag-low { background: #ffedd5; color: #9a3412; } .dark .flag-high, .dark .flag-low { background: #7c2d12; color: #fed7aa; }
+        .flag-critical { background: #dc2626; color: #fff; }
         #intake-card.collapsed #intake-body { display: none; }
         #intake-card.collapsed #intake-chevron { transform: rotate(-90deg); }
     </style>
+    <link rel="stylesheet" href="/static/app.css">
 </head>
 <body class="text-slate-800 dark:text-slate-200">
 
@@ -102,16 +118,40 @@
                     <h1 class="text-2xl md:text-3xl font-bold text-slate-800 dark:text-slate-100">AI Health Diagnosis Assistant</h1>
                 </div>
                 <div class="flex items-center space-x-2">
+                    <button type="button" id="open-med-checker" class="px-3 py-1.5 text-sm font-medium rounded-md bg-violet-600 text-white hover:bg-violet-700 transition flex items-center gap-1.5"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg><span class="hidden sm:inline">Medicine checker</span></button>
+                    <button type="button" id="open-account" title="Account and privacy" class="px-3 py-1.5 text-sm font-medium rounded-md border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center gap-1.5"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg><span class="hidden sm:inline">Account</span></button>
                     <a href="/logout" class="px-3 py-1.5 text-sm font-medium rounded-md border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition">Log out</a>
                     <button id="theme-toggle" class="p-2 rounded-md text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"><svg id="theme-icon-light" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m8.66-12.66l-.707.707M4.05 19.95l-.707.707M21 12h-1M4 12H3m16.66-7.95l-.707-.707M4.05 4.05l-.707-.707M12 21a9 9 0 110-18 9 9 0 010 18z"></path></svg><svg id="theme-icon-dark" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg></button>
                 </div>
             </header>
 
             <main class="grid grid-cols-1 lg:grid-cols-2 gap-8 p-4 md:p-8 overflow-y-auto flex-1">
+                <div id="followup-banner" class="hidden lg:col-span-2 p-4 rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/50 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">Check-in <span id="followup-count" class="font-normal normal-case tracking-normal"></span></p>
+                            <p id="followup-text" class="text-slate-800 dark:text-slate-100 mt-1"></p>
+                        </div>
+                        <div id="followup-actions" class="flex flex-wrap items-center gap-2">
+                            <button type="button" data-followup="better" class="px-3 py-1.5 text-sm font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Better</button>
+                            <button type="button" data-followup="same" class="px-3 py-1.5 text-sm font-semibold rounded-lg bg-amber-500 text-white hover:bg-amber-600">About the same</button>
+                            <button type="button" data-followup="worse" class="px-3 py-1.5 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700">Worse</button>
+                            <button type="button" data-followup="dismissed" title="Dismiss" class="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+                        </div>
+                    </div>
+                </div>
                 <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-md border border-slate-200 dark:border-slate-700 self-start">
                     <h2 class="text-2xl font-semibold mb-4 border-b border-slate-200 dark:border-slate-700 pb-3 text-slate-700 dark:text-slate-200">1. Diagnostic Session</h2>
+                    <div id="member-bar" class="mb-5">
+                        <p class="text-sm font-semibold text-slate-600 dark:text-slate-400 mb-2">Who is this for?</p>
+                        <div id="member-chips" class="flex flex-wrap gap-2"></div>
+                    </div>
                     <div id="initial-input-area">
-                        <div class="mb-6">
+                        <div class="grid grid-cols-2 p-1 mb-5 rounded-lg bg-slate-100 dark:bg-slate-900/60">
+                            <button type="button" class="mode-btn active" data-mode="symptom">🩺 Check symptoms</button>
+                            <button type="button" class="mode-btn" data-mode="lab">🧪 Explain a lab report</button>
+                        </div>
+                        <div id="symptom-uploads" class="mb-6">
                             <h3 class="font-semibold text-slate-600 dark:text-slate-400 mb-3">Upload Medical Records (Optional)</h3>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <button data-upload-type="Scans/X-Rays" class="upload-btn bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 w-full py-3 px-4 rounded-lg flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-600 transition duration-200"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>Scans / X-Rays</button>
@@ -120,15 +160,24 @@
                             <div class="mt-4">
                                 <button data-upload-type="Symptom Photo" class="upload-btn bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 w-full py-3 px-4 rounded-lg flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-600 transition duration-200"><svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>Upload Symptom Photo</button>
                             </div>
-                            <div id="uploaded-files-list" class="mt-3 space-y-2"></div>
                         </div>
+                        <div id="lab-uploads" class="mb-6 hidden">
+                            <button type="button" id="lab-upload-btn" class="w-full py-6 px-4 rounded-lg border-2 border-dashed border-teal-300 dark:border-teal-700 bg-teal-50/60 dark:bg-teal-950/30 text-teal-800 dark:text-teal-200 hover:bg-teal-100 dark:hover:bg-teal-900/40 transition flex flex-col items-center gap-1">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                <span class="font-semibold">Upload the lab report</span>
+                                <span class="text-xs opacity-80">A clear photo or PDF. You can add more pages one at a time.</span>
+                            </button>
+                            <button type="button" data-open-trends class="mt-2 w-full text-sm font-semibold text-teal-700 dark:text-teal-300 hover:underline">📈 See lab trends over time</button>
+                        </div>
+                        <div id="uploaded-files-list" class="-mt-3 mb-6 space-y-2 empty:hidden"></div>
                         <div class="mb-4">
-                            <label for="health-history" class="block font-semibold text-slate-600 dark:text-slate-400 mb-2">Describe Symptoms & Health History</label>
+                            <label id="health-history-label" for="health-history" class="block font-semibold text-slate-600 dark:text-slate-400 mb-2">Describe Symptoms & Health History</label>
                             <textarea id="health-history" rows="8" class="w-full p-3 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Describe symptoms... (Required if no file uploaded)"></textarea>
                         </div>
                         <button id="analyze-btn" class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold py-4 rounded-lg">Start Diagnostic Session</button>
                     </div>
                     <div id="qa-section" class="hidden">
+                        <p id="session-for" class="hidden mb-3 text-sm text-slate-600 dark:text-slate-400"></p>
                         <div id="chat-log" class="h-96 overflow-y-auto p-4 bg-slate-100 dark:bg-slate-700 rounded-lg mb-4 flex flex-col space-y-4"></div>
                         <div class="flex items-center space-x-2">
                             <input type="text" id="qa-input" class="w-full p-3 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 rounded-lg" placeholder="Type your answer...">
@@ -142,7 +191,7 @@
                     <div id="intake-card" class="mb-6 rounded-lg border border-indigo-200 dark:border-indigo-900/70 bg-indigo-50/40 dark:bg-slate-900/40">
                         <button type="button" id="intake-toggle" class="w-full flex items-start justify-between gap-3 p-4 text-left">
                             <div>
-                                <h3 class="font-semibold text-slate-700 dark:text-slate-200">Health Profile <span class="ml-1 text-xs font-medium px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Optional</span></h3>
+                                <h3 class="font-semibold text-slate-700 dark:text-slate-200">Health Profile<span id="intake-for"></span> <span class="ml-1 text-xs font-medium px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Optional</span></h3>
                                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">The questions a doctor asks at check-in. Filling these in helps the AI narrow your case down with fewer questions. Saved to your account.</p>
                             </div>
                             <svg id="intake-chevron" class="w-5 h-5 mt-1 shrink-0 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
@@ -223,7 +272,7 @@
                                 <div class="mt-3"><label class="intake-label" for="in-travel">Travel outside your area in the last 4 weeks</label><input id="in-travel" data-field="travel" type="text" maxlength="200" class="intake-input" placeholder="Where? Leave blank if none"></div>
                             </div>
 
-                            <div class="pt-4 border-t border-indigo-100 dark:border-slate-700">
+                            <div id="intake-visit-section" class="pt-4 border-t border-indigo-100 dark:border-slate-700">
                                 <p class="intake-section">About this problem <span class="normal-case font-normal tracking-normal text-slate-500 dark:text-slate-400">(this visit only)</span></p>
                                 <div class="grid grid-cols-2 gap-3">
                                     <div><label class="intake-label" for="in-onset">When did it start?</label>
@@ -256,6 +305,127 @@
     </div>
     <input type="file" id="file-uploader" class="hidden" accept="image/*,application/pdf" />
 
+    <div id="consent-modal" class="modal-backdrop hidden" data-locked>
+        <form id="consent-form" class="modal-panel max-w-lg max-h-[92vh] overflow-y-auto">
+            <h3 class="text-xl font-bold text-slate-800 dark:text-slate-100">Before you start</h3>
+            <div class="mt-3 space-y-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p><span class="font-semibold">This app is not a doctor.</span> It gives general health information generated by AI. It does not provide medical diagnoses and it can be wrong. Always check with a qualified healthcare professional before making medical decisions or starting, stopping or changing any medicine.</p>
+                <p class="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 text-red-900 dark:text-red-100 font-semibold">In an emergency, call your local emergency number immediately. Do not wait for this app.</p>
+                <p><span class="font-semibold">What we store:</span> your account, the health profiles you fill in (yours and your family members'), your conversations, reports and the files you upload. We use them only to provide this service. To generate answers, your messages and files are sent to AI providers (Google Gemini, OpenRouter or Groq); medicine names you check are sent to the U.S. FDA database. Your data is never sold.</p>
+                <p><span class="font-semibold">Your control:</span> you can download or permanently delete all of your data at any time from <span class="font-semibold">Account</span>.</p>
+            </div>
+            <div class="mt-4 space-y-2.5 text-sm">
+                <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" class="consent-check mt-0.5 accent-indigo-600" required> I understand this app is not a doctor and does not replace professional medical advice.</label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" class="consent-check mt-0.5 accent-indigo-600" required> I agree to my information being stored and processed as described above and in the <a href="/terms" target="_blank" class="text-indigo-600 underline">Terms of Use</a> and <a href="/privacy#privacy" target="_blank" class="text-indigo-600 underline">Privacy Policy</a>.</label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" class="consent-check mt-0.5 accent-indigo-600" required> I am 18 or older, or I am using this app with a parent or guardian.</label>
+            </div>
+            <p id="consent-error" class="hidden text-sm text-red-600 dark:text-red-400 mt-3"></p>
+            <div class="flex items-center justify-between gap-2 mt-5">
+                <a href="/logout" class="text-sm text-slate-500 hover:underline">Log out</a>
+                <button type="submit" id="consent-accept" disabled class="px-5 py-2.5 text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed">Agree and continue</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="crisis-modal" class="modal-backdrop hidden">
+        <div class="modal-panel max-w-md">
+            <h3 class="text-xl font-bold text-slate-800 dark:text-slate-100">You don't have to go through this alone</h3>
+            <p class="mt-2 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">It sounds like things are really hard right now. Talking to someone can help, and trained people are ready to listen right now, free and confidential.</p>
+            <div id="crisis-lines" class="mt-4 space-y-2"></div>
+            <details class="mt-3 text-sm">
+                <summary class="cursor-pointer text-slate-600 dark:text-slate-400">Other countries</summary>
+                <div id="crisis-other" class="mt-2 space-y-1 text-slate-700 dark:text-slate-300"></div>
+            </details>
+            <p class="mt-4 text-sm font-semibold text-red-700 dark:text-red-300">If you might act on these thoughts or are in danger right now, call your local emergency number (911, 112 or 999) or go to the nearest emergency department.</p>
+            <div class="mt-5 flex justify-end">
+                <button type="button" data-close-modal class="px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Continue to the app</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="account-modal" class="modal-backdrop hidden">
+        <div class="modal-panel max-w-md max-h-[92vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-semibold text-slate-800 dark:text-slate-100">Account and privacy</h3>
+                    <p id="account-summary" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+                    <p class="text-xs mt-1"><a href="/terms" target="_blank" class="text-indigo-600 hover:underline">Terms of Use</a> · <a href="/privacy#privacy" target="_blank" class="text-indigo-600 hover:underline">Privacy Policy</a></p>
+                </div>
+                <button type="button" data-close-modal class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <section class="mt-5">
+                <h4 class="font-semibold text-slate-700 dark:text-slate-200">Download my data</h4>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">One file with everything we store about you: your account, health profiles (including family members), every session, report and uploaded file.</p>
+                <a href="/api/account/export" class="mt-3 inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>Download (JSON)</a>
+            </section>
+            <section class="mt-6 p-4 rounded-lg border border-red-200 dark:border-red-900 bg-red-50/60 dark:bg-red-950/30">
+                <h4 class="font-semibold text-red-800 dark:text-red-200">Delete my account</h4>
+                <p class="text-sm text-slate-700 dark:text-slate-300 mt-1">Permanently deletes your account, all health profiles, family members, sessions and reports. This cannot be undone. Consider downloading your data first.</p>
+                <form id="delete-account-form" class="mt-3 space-y-2">
+                    <input type="password" id="delete-password" class="intake-input" placeholder="Your password" autocomplete="current-password" required>
+                    <input type="text" id="delete-confirm" class="intake-input" placeholder='Type DELETE to confirm' autocomplete="off" required>
+                    <p id="delete-error" class="hidden text-sm text-red-600 dark:text-red-400"></p>
+                    <button type="submit" class="w-full px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700">Permanently delete my account</button>
+                </form>
+            </section>
+        </div>
+    </div>
+
+    <div id="member-modal" class="modal-backdrop hidden">
+        <form id="member-form" class="modal-panel max-w-sm">
+            <h3 id="member-modal-title" class="text-lg font-semibold text-slate-800 dark:text-slate-100">Add a family member</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Each person gets their own health profile and history.</p>
+            <label class="intake-label mt-4" for="member-name">Name</label>
+            <input id="member-name" maxlength="40" class="intake-input" placeholder="e.g. Dad or Raj" required>
+            <label class="intake-label mt-3" for="member-relation">Relation to you</label>
+            <select id="member-relation" class="intake-input" required></select>
+            <p id="member-error" class="hidden text-sm text-red-600 dark:text-red-400 mt-3"></p>
+            <div class="flex items-center justify-between gap-2 mt-5">
+                <button type="button" id="member-delete" class="hidden text-sm text-red-600 dark:text-red-400 hover:underline">Remove</button>
+                <div class="flex gap-2 ml-auto">
+                    <button type="button" data-close-modal class="px-4 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Save</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div id="med-modal" class="modal-backdrop hidden">
+        <div class="modal-panel max-w-2xl max-h-[90vh] flex flex-col">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-semibold text-slate-800 dark:text-slate-100">Medicine checker</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Official FDA label information, checked against <span id="med-for" class="font-semibold">your</span> health profile.</p>
+                </div>
+                <button type="button" data-close-modal class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <form id="med-form" class="flex gap-2 mt-4">
+                <input id="med-name" maxlength="60" class="intake-input" placeholder="Medicine name, e.g. ibuprofen, Tylenol, metformin" autocomplete="off" required>
+                <button type="submit" class="px-4 text-sm font-semibold rounded-lg bg-violet-600 text-white hover:bg-violet-700">Check</button>
+                <button type="button" id="med-photo-btn" title="Identify from a photo" class="px-3 text-sm font-semibold rounded-lg border border-violet-300 text-violet-700 hover:bg-violet-50 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950/40 flex items-center gap-1.5 whitespace-nowrap">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    Photo
+                </button>
+                <input type="file" id="med-photo-input" accept="image/*" class="hidden">
+            </form>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">No name handy? Take a photo of the strip, box or bottle label. For a loose tablet, make sure the code stamped on it is sharp.</p>
+            <div id="med-result" class="mt-4 overflow-y-auto space-y-3 text-sm"></div>
+        </div>
+    </div>
+
+    <div id="trends-modal" class="modal-backdrop hidden">
+        <div class="modal-panel max-w-3xl max-h-[90vh] flex flex-col">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-semibold text-slate-800 dark:text-slate-100">Lab trends</h3>
+                    <p id="trends-for" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+                </div>
+                <button type="button" data-close-modal class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <div id="trends-body" class="mt-4 overflow-y-auto space-y-4 text-sm"></div>
+        </div>
+    </div>
+
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     // --- Elements ---
@@ -263,6 +433,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- State ---
     let conversationHistory = [], allSessions = [], currentSessionId = null, uploadedFileData = [];
+    // currentMemberId null means the account owner; sessionMode is 'symptom' or 'lab'.
+    let members = [], currentMemberId = null, sessionMode = 'symptom';
+    const memberById = (id) => members.find(m => m.id === id) || null;
 
      // --- Theme Management ---
     const applyTheme = (theme) => {
@@ -299,7 +472,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         let data = {};
         try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
-        if (!res.ok || data.success === false) throw new Error(data.message || `Server error (${res.status}).`);
+        if (!res.ok || data.success === false) {
+            const error = new Error(data.message || `Server error (${res.status}).`);
+            error.status = res.status;
+            throw error;
+        }
         return data;
     };
 
@@ -327,13 +504,19 @@ document.addEventListener('DOMContentLoaded', () => {
         startNewSession();
     };
 
+    // Only this patient's recent sessions, so Dad's history never leaks into your own consultation.
     const getHistorySummary = () => {
-        const otherSessions = allSessions.filter(s => s.id !== currentSessionId);
+        const otherSessions = allSessions
+            .filter(s => s.id !== currentSessionId && (s.member_id ?? null) === currentMemberId && s.diagnosis)
+            .sort((a, b) => b.id - a.id).slice(0, 8);
         if (otherSessions.length === 0) return "No previous sessions on record.";
-        let summary = "Summary of user's past sessions:\n";
+        let summary = "Summary of this patient's past sessions:\n";
         otherSessions.forEach(session => {
-             if (session.diagnosis && session.diagnosis.potential_conditions) {
-                summary += `- Date: ${new Date(session.id).toLocaleDateString()}. Symptom: "${session.title}". Diagnoses: ${session.diagnosis.potential_conditions.map(c => c.name).join(', ')}.\n`;
+            const d = session.diagnosis, date = new Date(session.id).toLocaleDateString();
+            if (d._type === 'lab') {
+                summary += `- Date: ${date}. Lab report (${d.report_type || 'unspecified'}): ${asArray(d.key_findings).join('; ')}\n`;
+            } else if (Array.isArray(d.potential_conditions)) {
+                summary += `- Date: ${date}. Symptom: "${session.title}". Diagnoses: ${d.potential_conditions.map(c => c.name).join(', ')}.\n`;
             }
         });
         return summary;
@@ -350,8 +533,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const titleSpan = document.createElement('span');
             titleSpan.textContent = session.title;
             titleSpan.title = `${session.title} - ${new Date(session.id).toLocaleString()}`;
-            titleSpan.className = 'truncate dark:text-slate-300';
+            titleSpan.className = 'truncate dark:text-slate-300 flex-1';
             titleSpan.onclick = () => viewPastSession(session.id);
+            const owner = memberById(session.member_id ?? null);
+            if (owner) {
+                const tag = document.createElement('span');
+                tag.className = 'member-tag mr-1';
+                tag.textContent = owner.name;
+                li.appendChild(tag);
+            }
 
             const deleteBtn = document.createElement('button');
             deleteBtn.className = 'delete-btn text-slate-400 hover:text-red-500 dark:text-slate-500 dark:hover:text-red-400 p-1';
@@ -393,23 +583,35 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.removeItem('healthHistory');
     };
 
-    const sessionTitle = () => {
-        const textPart = conversationHistory[0].parts.find(p => p.text);
-        if (textPart && textPart.text) {
-            const match = textPart.text.match(/Initial symptoms: (.*?)\n/);
-            if (match && match[1] && !match[1].startsWith("User has not")) return match[1].substring(0, 30).trim() + '...';
-            if (conversationHistory[0].parts.find(p => p.inlineData)) return "File Analysis Session";
-        }
-        return "Medical Inquiry";
+    // The first user message starts with one of these, followed by what the user typed.
+    const FIRST_LINE = /^(Initial symptoms|Lab report request): (.*?)\n/;
+    const NO_TEXT_PREFIXES = ["User has not", "Please explain this lab report"];
+
+    const firstLineText = (text) => {
+        const match = (text || '').match(FIRST_LINE);
+        if (!match) return null;
+        return NO_TEXT_PREFIXES.some(p => match[2].startsWith(p)) ? '' : match[2];
     };
 
-    const updateSession = async (diagnosisPayload) => {
-        const title = sessionTitle();
+    const sessionTitle = () => {
+        const parts = conversationHistory[0].parts;
+        const text = firstLineText(parts.find(p => p.text)?.text);
+        const short = text ? (text.length > 30 ? text.substring(0, 30).trim() + '...' : text) : '';
+        if (sessionMode === 'lab') return `🧪 ${short || (lastLabType || 'Lab report')}`;
+        if (short) return short;
+        return parts.find(p => p.inlineData) ? "File Analysis Session" : "Medical Inquiry";
+    };
+
+    let lastLabType = '';
+
+    const updateSession = async (diagnosisPayload, scheduleFollowup = false) => {
         let session = allSessions.find(s => s.id === currentSessionId);
         if (!session) {
-            session = { id: currentSessionId };
+            session = { id: currentSessionId, member_id: currentMemberId, mode: sessionMode };
             allSessions.push(session);
         }
+        if (diagnosisPayload?._type === 'lab') lastLabType = diagnosisPayload.report_type || '';
+        const title = sessionTitle();
         session.title = title;
         session.conversation = conversationHistory;
         session.diagnosis = diagnosisPayload || session.diagnosis || null;
@@ -418,7 +620,10 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             await api(`/api/sessions/${currentSessionId}`, {
                 method: 'PUT',
-                body: { title, conversation: conversationHistory, diagnosis: session.diagnosis }
+                body: {
+                    title, conversation: conversationHistory, diagnosis: session.diagnosis,
+                    member_id: session.member_id, mode: session.mode, schedule_followup: scheduleFollowup
+                }
             });
         } catch (e) {
             console.error('Could not save session:', e);
@@ -441,7 +646,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const fileTag = document.createElement('div');
         fileTag.className = 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-sm p-2 rounded-md';
         fileTag.innerText = `Reading ${file.name}...`;
-        if (qaSection.classList.contains('hidden')) uploadedFilesList.innerHTML = '';
         fileListContainer.appendChild(fileTag);
 
         try {
@@ -454,7 +658,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 });
                 fileTag.className = 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 text-sm p-2 rounded-md flex items-center justify-between';
-                fileTag.innerHTML = `<span class="truncate pr-2">${file.name} (Ready)</span><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                fileTag.innerHTML = `<span class="truncate pr-2">${escapeHtml(file.name)} (Ready)</span><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
             } else {
                 const userText = qaInput.value.trim() || `Please analyze this file: ${file.name}`;
                 addMessageToChatLog(userText, 'user');
@@ -484,51 +688,109 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // The server holds the API keys and runs the provider fallback chain; the browser only sends the conversation.
-    const askServer = (stage, triage = null) => api('/api/ai', { method: 'POST', body: { stage, triage, conversation: conversationHistory } });
+    // A busy reply (503) is retried once after a short pause, so a brief provider hiccup never reaches the user.
+    const askServer = async (stage, triage = null) => {
+        const send = () => api('/api/ai', { method: 'POST', body: { stage, triage, urgent: urgentSession, conversation: conversationForServer() } });
+        try {
+            return await send();
+        } catch (error) {
+            if (error.status !== 503) throw error;
+            const loaderText = loader.querySelector('p');
+            const previous = loaderText.textContent;
+            loaderText.textContent = 'The AI is busy. Trying again...';
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            try { return await send(); } finally { loaderText.textContent = previous; }
+        }
+    };
 
-    const EMERGENCY_WARNING = "⚠️ Your symptoms may be a medical emergency. Call your local emergency number now (911 in the US and Canada, 112 in India and Europe, 999 in the UK) or go to the nearest emergency department. Do not wait for this report. It is being prepared in the meantime.";
-    let emergencyWarned = false;
+    // Once a lab report has been explained, its extracted values are in the conversation, so follow-up
+    // questions don't re-send the file. That keeps them fast and lets non-Gemini providers answer too.
+    const conversationForServer = () => {
+        const explained = sessionMode === 'lab' && conversationHistory.some(m => m.role === 'model');
+        if (!explained) return conversationHistory;
+        return conversationHistory.map(m => m.role !== 'user' ? m : {
+            ...m,
+            parts: m.parts.map(p => p.inlineData ? { text: '[Lab report file: already analysed in the first reply.]' } : p)
+        });
+    };
+
+    const EMERGENCY_NUMBERS = { US: '911', CA: '911', MX: '911', IN: '112', GB: '999', IE: '112', AU: '000', NZ: '111', DE: '112' };
+    const emergencyWarning = () => {
+        const number = EMERGENCY_NUMBERS[userCountry()];
+        const call = number ? `Call ${number} now` : 'Call your local emergency number now (911 in the US and Canada, 112 in India and Europe, 999 in the UK)';
+        return `⚠️ Your symptoms may be a medical emergency. ${call} or go to the nearest emergency department. Do not wait for this report. It is being prepared in the meantime.`;
+    };
+    // Red-flag phrases warn instantly, before the AI replies; the AI's triage catches the rest.
+    const EMERGENCY_PATTERN = /\b(chest (pain|pressure|tightness)|crushing (chest|pain)|heart attack|can'?t breathe|cannot breathe|(struggling|unable) to breathe|not breathing|gasping|chok(ing|ed)|(lips?|face) (is |are )?(turning )?blue|blue lips|stroke|face (is )?droop\w*|slurred speech|can'?t (speak|talk) properly|one side (of (my|his|her|their) (body|face) )?(is |feels )?(weak|numb)|sudden(ly)? (weak|numb)\w*|unconscious|unresponsive|passed out|won'?t wake up|not waking up|seizure|convuls\w*|(heavy|severe|uncontroll?ed|won'?t stop|can'?t stop) bleeding|bleeding (heavily|a lot|won'?t stop)|(vomit\w*|throw\w* up|cough\w* up) blood|anaphyla\w*|throat (is )?(closing|swell\w*|swollen)|tongue (is )?swell\w*|overdos\w*|(?<!food )poison\w*|swallowed (bleach|poison|a battery|batteries)|worst headache|thunderclap headache|severe burn)/i;
+    let emergencyWarned = false, urgentSession = false;
 
     const warnIfEmergency = (triage) => {
         if (triage === 'emergency' && !emergencyWarned) {
             emergencyWarned = true;
-            addMessageToChatLog(EMERGENCY_WARNING, 'alert');
+            urgentSession = true;
+            addMessageToChatLog(emergencyWarning(), 'alert');
         }
     };
+    const checkForEmergency = (text) => { if (sessionMode === 'symptom' && EMERGENCY_PATTERN.test(text || '')) warnIfEmergency('emergency'); };
 
     const fetchAIResponse = async () => {
-        loader.classList.remove('hidden');
-        placeholder.classList.add('hidden');
-        outputContainer.classList.add('hidden');
+        // Questions about an already-explained lab report keep the results on screen.
+        const answeringInChat = sessionMode === 'lab' && outputContainer.innerHTML.trim() !== '';
+        let thinkingBubble = null;
+        if (answeringInChat) {
+            addMessageToChatLog('Thinking...', 'ai');
+            thinkingBubble = document.getElementById('chat-log').lastElementChild;
+        } else {
+            loader.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+            outputContainer.classList.add('hidden');
+        }
         qaInput.disabled = true;
         qaSubmitBtn.disabled = true;
         const loaderText = loader.querySelector('p');
-        loaderText.textContent = 'Analyzing...';
+        loaderText.textContent = sessionMode === 'lab' ? 'Reading the report...' : 'Analyzing...';
 
         try {
-            let reply = await askServer('interview');
-            warnIfEmergency(reply.data.triage);
-            if (reply.kind === 'ready') {
-                // A missing triage is treated as serious, so the report is never shortened by mistake.
-                const triage = reply.data.triage || 'high';
-                loaderText.textContent = triage === 'low' ? 'Preparing your assessment...' : 'Writing your detailed report...';
-                reply = await askServer('report', triage);
+            let reply;
+            if (sessionMode === 'lab') {
+                reply = await askServer('lab');
+            } else {
+                reply = await askServer('interview');
+                if (reply.data.crisis) showCrisisSupport();
+                else warnIfEmergency(reply.data.triage);
+                if (reply.kind === 'ready') {
+                    // A missing triage is treated as serious, so the report is never shortened by mistake.
+                    const triage = reply.data.triage || 'high';
+                    loaderText.textContent = triage === 'low' ? 'Preparing your assessment...' : 'Writing your detailed report...';
+                    reply = await askServer('report', triage);
+                }
             }
 
             const data = reply.data;
             conversationHistory.push({ role: "model", parts: [{ text: JSON.stringify(data) }] });
+            thinkingBubble?.remove();
 
             if (reply.kind === 'question') {
                 addMessageToChatLog(data.payload.question, 'ai');
                 updateSession(null);
+            } else if (reply.kind === 'answer') {
+                addMessageToChatLog(data.payload.answer, 'ai');
+                updateSession(null);
+            } else if (reply.kind === 'lab') {
+                const payload = { ...data.payload, _type: 'lab' };
+                addMessageToChatLog("Report explained. See the results panel. You can ask me anything about it here.", 'ai');
+                displayLabResults(payload);
+                updateSession(payload);
             } else {
                 addMessageToChatLog("Analysis ready. See the results panel.", 'ai');
                 displayResults(data.payload);
-                updateSession(data.payload);
+                updateSession(data.payload, true);
             }
         } catch (error) {
             console.error("Error with AI response:", error);
+            thinkingBubble?.remove();
             addMessageToChatLog(`Sorry, something went wrong. ${error.message}`, 'ai');
+            loadAccountInfo(); // shows the consent screen again if that was the reason
         } finally {
             loader.classList.add('hidden');
             if (outputContainer.classList.contains('hidden')) {
@@ -843,6 +1105,12 @@ document.addEventListener('DOMContentLoaded', () => {
             </section>`;
     };
 
+    const reportActionsHtml = (isLab) => `
+        <div class="mt-4 flex flex-wrap gap-2">
+            <button type="button" data-doctor-pdf class="text-sm font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">📄 Doctor-ready PDF</button>
+            ${isLab ? '<button type="button" data-open-trends class="text-sm font-semibold px-3 py-1.5 rounded-lg border border-teal-300 dark:border-teal-700 text-teal-800 dark:text-teal-200 hover:bg-teal-50 dark:hover:bg-teal-900/40 transition">📈 Lab trends</button>' : ''}
+        </div>`;
+
     const displayResults = (data) => {
         placeholder.classList.add('hidden');
         outputContainer.classList.remove('hidden');
@@ -868,6 +1136,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         ${data.specialty ? `<span class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200">${escapeHtml(asText(data.specialty))}</span>` : ''}
                     </div>
                 </div>
+                ${reportActionsHtml(false)}
                 ${data.urgency ? `<div class="mt-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/40 border border-amber-200 dark:border-amber-700 text-sm font-semibold text-amber-900 dark:text-amber-100 flex items-center">${icon('clock', 'w-5 h-5 mr-2')}${escapeHtml(asText(data.urgency))}</div>` : ''}
                 ${data.summary ? `<div class="mt-4 text-slate-700 dark:text-slate-300 space-y-2">${textBlock(data.summary)}</div>` : ''}
                 <p class="mt-4 text-xs text-slate-500 dark:text-slate-400">This AI-generated report is a preliminary assessment, not a confirmed diagnosis. Review it with a qualified doctor before making any medical decision.</p>
@@ -976,7 +1245,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${labeled('How it helps', para(m.how_it_helps), t)}
                     ${labeled('Typical use', para(m.typical_use), t)}
                     ${labeled('Warnings', bulletList(m.warnings), t)}
-                    ${labeled('Avoid if', bulletList(m.avoid_if), t)}`);
+                    ${labeled('Avoid if', bulletList(m.avoid_if), t)}
+                    <button type="button" data-check-med="${escapeHtml(asText(m.name || m))}" class="mt-3 text-xs font-semibold text-violet-700 dark:text-violet-300 hover:underline">Check this medicine against the FDA label and health profile →</button>`);
             }
         });
 
@@ -1004,7 +1274,99 @@ document.addEventListener('DOMContentLoaded', () => {
         setupHospitalFinder(data.specialty, data.severity);
     };
 
+    const LAB_OVERALL = {
+        normal: { label: 'All clear', cls: SEVERITY_STYLES.low },
+        attention: { label: 'Discuss with a doctor', cls: SEVERITY_STYLES.medium },
+        urgent: { label: 'Needs prompt attention', cls: SEVERITY_STYLES.high },
+    };
+    const LAB_FLAGS = ['normal', 'borderline', 'high', 'low', 'critical'];
+
+    const labResultRow = (r) => {
+        const flag = LAB_FLAGS.includes(asText(r.flag).toLowerCase()) ? asText(r.flag).toLowerCase() : 'normal';
+        return `
+            <div class="p-3 border rounded-lg ${flag === 'critical' ? 'border-red-400 dark:border-red-700' : 'border-slate-200 dark:border-slate-700'}">
+                <div class="flex items-start justify-between gap-3">
+                    <p class="font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(asText(r.test))}</p>
+                    <span class="flag flag-${flag}">${flag}</span>
+                </div>
+                <p class="text-sm mt-1"><span class="font-bold text-slate-900 dark:text-white">${escapeHtml(asText(r.value))} ${escapeHtml(asText(r.unit))}</span>
+                    ${r.reference_range ? `<span class="text-slate-500 dark:text-slate-400"> · Range: ${escapeHtml(asText(r.reference_range))}</span>` : ''}</p>
+                ${r.explanation ? `<p class="text-sm text-slate-600 dark:text-slate-300 mt-1.5">${escapeHtml(asText(r.explanation))}</p>` : ''}
+            </div>`;
+    };
+
+    const displayLabResults = (data) => {
+        placeholder.classList.add('hidden');
+        outputContainer.classList.remove('hidden');
+        const overall = LAB_OVERALL[asText(data.overall).toLowerCase()] || LAB_OVERALL.attention;
+        const results = asArray(data.results);
+        const abnormal = results.filter(r => asText(r.flag).toLowerCase() !== 'normal');
+        const normal = results.filter(r => asText(r.flag).toLowerCase() === 'normal');
+        const owner = memberById(currentMemberId);
+        const slate = REPORT_THEMES.slate;
+
+        const urgentHtml = asText(data.overall).toLowerCase() === 'urgent'
+            ? `<div class="p-4 rounded-lg bg-red-600 text-white font-semibold flex items-center">${icon('warning')}One or more results may need same-day medical attention. Please contact a doctor today.</div>`
+            : '';
+
+        const headerHtml = `
+            <section class="p-5 border rounded-xl bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-widest text-teal-600 dark:text-teal-300">Lab Report Explained${owner ? ` · ${escapeHtml(owner.name)}` : ''}</p>
+                        <h3 class="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-1">${escapeHtml(asText(data.report_type) || 'Lab report')}</h3>
+                        ${data.report_date ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Report date: ${escapeHtml(asText(data.report_date))}</p>` : ''}
+                    </div>
+                    <span class="text-xs font-semibold px-3 py-1 rounded-full ${overall.cls}">${overall.label}</span>
+                </div>
+                ${reportActionsHtml(true)}
+                ${data.summary ? `<div class="mt-4 text-slate-700 dark:text-slate-300 space-y-2">${textBlock(data.summary)}</div>` : ''}
+                <div class="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
+                    <span class="flag flag-normal">${normal.length} in range</span>
+                    ${abnormal.length ? `<span class="flag flag-high">${abnormal.length} need${abnormal.length === 1 ? 's' : ''} a look</span>` : ''}
+                </div>
+            </section>`;
+
+        const resultsHtml = results.length ? `
+            <section class="p-5 border rounded-xl ${slate.wrap}">
+                ${sectionHeader('Results', 'flask', slate, results.length)}
+                ${abnormal.length ? `<p class="text-sm text-slate-600 dark:text-slate-400 mb-3">Results outside the normal range are listed first.</p>` : ''}
+                <div class="space-y-2">${abnormal.map(labResultRow).join('')}</div>
+                ${normal.length ? (abnormal.length ? `
+                    <div class="space-y-2 mt-2 hidden">${normal.map(labResultRow).join('')}</div>
+                    <button type="button" data-toggle-more data-more-label="Show ${normal.length} normal result${normal.length === 1 ? '' : 's'}" class="mt-3 w-full py-2 text-sm font-semibold rounded-lg border ${slate.item} ${slate.title} hover:opacity-80 transition">Show ${normal.length} normal result${normal.length === 1 ? '' : 's'}</button>`
+                    : `<div class="space-y-2">${normal.map(labResultRow).join('')}</div>`) : ''}
+            </section>` : '';
+
+        const listSection = (title, iconName, themeName, items) => {
+            const theme = REPORT_THEMES[themeName];
+            return asArray(items).length ? `
+                <section class="p-5 border rounded-xl ${theme.wrap}">
+                    ${sectionHeader(title, iconName, theme)}
+                    <div class="text-sm text-slate-700 dark:text-slate-300">${bulletList(items)}</div>
+                </section>` : '';
+        };
+
+        const followHtml = data.follow_up ? `
+            <section class="p-5 border rounded-xl ${slate.wrap}">
+                ${sectionHeader('Next steps', 'calendar', slate)}
+                <div class="text-sm text-slate-700 dark:text-slate-300 space-y-2">${textBlock(data.follow_up)}</div>
+            </section>` : '';
+
+        outputContainer.innerHTML = [
+            urgentHtml, headerHtml, resultsHtml,
+            listSection('Key findings', 'info', 'blue', data.key_findings),
+            listSection('Questions to ask the doctor', 'list', 'indigo', data.questions_for_doctor),
+            listSection('Helpful habits', 'heart', 'emerald', data.lifestyle_tips),
+            followHtml,
+            `<p class="text-xs text-slate-500 dark:text-slate-400">This explanation is AI-generated from the uploaded report and may contain reading errors. Always confirm values against the original report and review them with a doctor.</p>`
+        ].join('');
+    };
+
     outputContainer.addEventListener('click', (e) => {
+        const medBtn = e.target.closest('[data-check-med]');
+        if (medBtn) return openMedicineChecker(medBtn.dataset.checkMed);
+        if (e.target.closest('[data-doctor-pdf]')) return openDoctorSummary();
         const btn = e.target.closest('[data-toggle-more]');
         if (!btn) return;
         const isNowHidden = btn.previousElementSibling.classList.toggle('hidden');
@@ -1094,7 +1456,7 @@ document.addEventListener('DOMContentLoaded', () => {
         clearTimeout(saveTimer);
         saveTimer = null;
         try {
-            await api('/api/profile', { method: 'PUT', body: { profile: collectProfile() } });
+            await api('/api/profile', { method: 'PUT', body: { profile: collectProfile(), member_id: currentMemberId } });
             intakeStatus.textContent = 'Saved to your account';
         } catch (e) {
             intakeStatus.textContent = 'Could not save your profile';
@@ -1130,10 +1492,12 @@ document.addEventListener('DOMContentLoaded', () => {
         add('Smoking', p.smoking);
         add('Alcohol', p.alcohol);
         add('Recent travel', p.travel);
-        add('Symptoms started', $in('in-onset').value);
-        add('Had this before', $in('in-pattern').value);
-        add('Pain or discomfort', painSet && `${$in('in-pain').value}/10`);
-        add('Already tried', $in('in-tried').value.trim());
+        if (sessionMode === 'symptom') {
+            add('Symptoms started', $in('in-onset').value);
+            add('Had this before', $in('in-pattern').value);
+            add('Pain or discomfort', painSet && `${$in('in-pain').value}/10`);
+            add('Already tried', $in('in-tried').value.trim());
+        }
         return lines.length ? `Patient intake sheet (self-reported):\n${lines.join('\n')}` : '';
     };
 
@@ -1169,22 +1533,727 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (localStorage.getItem('intakeCollapsed') === '1') intakeCard.classList.add('collapsed');
-    api('/api/profile').then(d => { if (d.profile) applyProfile(d.profile); }).catch(() => {});
 
+    // --- Family members ("Who is this for?") ---
+    const memberChips = document.getElementById('member-chips');
+    const memberModal = document.getElementById('member-modal');
+    const memberForm = document.getElementById('member-form');
+    const memberError = document.getElementById('member-error');
+    let editingMemberId = null;
+
+    const possessive = (id) => { const m = memberById(id); return m ? `${m.name}'s` : 'your'; };
+
+    const patientLine = () => {
+        const m = memberById(currentMemberId);
+        return m ? `Patient: ${m.name}, the user's ${m.relation.toLowerCase()}. The user is asking on their behalf.` : '';
+    };
+
+    const renderMemberChips = () => {
+        const chip = (id, label, editable) => `
+            <button type="button" class="member-chip ${id === currentMemberId ? 'active' : ''}" data-member="${id ?? ''}">
+                ${escapeHtml(label)}${editable && id === currentMemberId ? '<span class="edit" data-edit-member title="Edit">✎</span>' : ''}
+            </button>`;
+        memberChips.innerHTML = chip(null, 'Me', false)
+            + members.map(m => chip(m.id, m.name, true)).join('')
+            + `<button type="button" class="member-chip border-dashed" data-add-member>+ Add family member</button>`;
+        const owner = memberById(currentMemberId);
+        document.getElementById('intake-for').textContent = owner ? `: ${owner.name}` : '';
+        document.getElementById('med-for').textContent = possessive(currentMemberId);
+    };
+
+    const switchMember = async (id) => {
+        if (saveTimer) await saveProfile();
+        currentMemberId = id;
+        renderMemberChips();
+        applyProfile({});
+        intakeStatus.textContent = '';
+        try {
+            const d = await api(`/api/profile${id ? `?member=${id}` : ''}`);
+            if (currentMemberId === id && d.profile) applyProfile(d.profile);
+        } catch (e) { /* the sheet just stays empty */ }
+    };
+
+    const openMemberModal = (member = null) => {
+        editingMemberId = member?.id ?? null;
+        document.getElementById('member-modal-title').textContent = member ? 'Edit family member' : 'Add a family member';
+        document.getElementById('member-name').value = member?.name || '';
+        document.getElementById('member-relation').value = member?.relation || '';
+        document.getElementById('member-delete').classList.toggle('hidden', !member);
+        memberError.classList.add('hidden');
+        memberModal.classList.remove('hidden');
+        document.getElementById('member-name').focus();
+    };
+
+    memberChips.addEventListener('click', (e) => {
+        if (e.target.closest('[data-add-member]')) return openMemberModal();
+        if (e.target.closest('[data-edit-member]')) return openMemberModal(memberById(currentMemberId));
+        const chip = e.target.closest('[data-member]');
+        if (!chip) return;
+        const id = chip.dataset.member ? Number(chip.dataset.member) : null;
+        if (id !== currentMemberId) switchMember(id);
+    });
+
+    memberForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = { name: document.getElementById('member-name').value.trim(), relation: document.getElementById('member-relation').value };
+        try {
+            if (editingMemberId) {
+                const d = await api(`/api/members/${editingMemberId}`, { method: 'PATCH', body: payload });
+                Object.assign(memberById(editingMemberId), d.member);
+                renderMemberChips();
+            } else {
+                const d = await api('/api/members', { method: 'POST', body: payload });
+                members.push(d.member);
+                await switchMember(d.member.id);
+            }
+            renderHistoryList();
+            memberModal.classList.add('hidden');
+        } catch (err) {
+            memberError.textContent = err.message;
+            memberError.classList.remove('hidden');
+        }
+    });
+
+    document.getElementById('member-delete').addEventListener('click', async () => {
+        const member = memberById(editingMemberId);
+        if (!member || !confirm(`Remove ${member.name}? Their health profile and all of their sessions will be deleted.`)) return;
+        try {
+            await api(`/api/members/${member.id}`, { method: 'DELETE' });
+        } catch (err) {
+            memberError.textContent = err.message;
+            return memberError.classList.remove('hidden');
+        }
+        members = members.filter(m => m.id !== member.id);
+        allSessions = allSessions.filter(s => s.member_id !== member.id);
+        memberModal.classList.add('hidden');
+        await switchMember(null);
+        renderHistoryList();
+    });
+
+    const loadMembers = async () => {
+        try {
+            const d = await api('/api/members');
+            members = d.members;
+            document.getElementById('member-relation').innerHTML = '<option value="">Select</option>'
+                + d.relations.map(r => `<option>${escapeHtml(r)}</option>`).join('');
+        } catch (e) { members = []; }
+        renderMemberChips();
+    };
+
+    // Modals close on the backdrop, their Cancel/close buttons, or Escape; the consent screen can't be dismissed.
+    document.querySelectorAll('.modal-backdrop:not([data-locked])').forEach(modal => modal.addEventListener('click', (e) => {
+        if (e.target === modal || e.target.closest('[data-close-modal]')) modal.classList.add('hidden');
+    }));
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop:not([data-locked])').forEach(m => m.classList.add('hidden'));
+    });
+
+    // --- First-use consent ---
+    const consentModal = document.getElementById('consent-modal');
+    const consentChecks = [...document.querySelectorAll('.consent-check')];
+    let accountInfo = null;
+
+    consentChecks.forEach(c => c.addEventListener('change', () => {
+        document.getElementById('consent-accept').disabled = !consentChecks.every(x => x.checked);
+    }));
+    document.getElementById('consent-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            await api('/api/consent', { method: 'POST', body: { version: accountInfo.consent_version } });
+            consentModal.classList.add('hidden');
+            loadAccountInfo();
+        } catch (err) {
+            const error = document.getElementById('consent-error');
+            error.textContent = err.message;
+            error.classList.remove('hidden');
+        }
+    });
+
+    const loadAccountInfo = async () => {
+        try { accountInfo = await api('/api/me'); } catch (e) { return; }
+        consentModal.classList.toggle('hidden', !accountInfo.consent_required);
+        const since = accountInfo.created_at ? new Date(accountInfo.created_at).toLocaleDateString() : null;
+        const agreed = accountInfo.consent_at ? new Date(accountInfo.consent_at).toLocaleDateString() : null;
+        document.getElementById('account-summary').textContent =
+            `Signed in as ${accountInfo.username}${since ? ` · member since ${since}` : ''}${agreed ? ` · terms accepted ${agreed}` : ''}`;
+    };
+
+    // --- Account: data download and deletion ---
+    const accountModal = document.getElementById('account-modal');
+    document.getElementById('open-account').addEventListener('click', () => {
+        document.getElementById('delete-account-form').reset();
+        document.getElementById('delete-error').classList.add('hidden');
+        accountModal.classList.remove('hidden');
+    });
+    document.getElementById('delete-account-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const error = document.getElementById('delete-error');
+        const confirmText = document.getElementById('delete-confirm').value.trim();
+        if (confirmText !== 'DELETE') {
+            error.textContent = 'Please type DELETE in capital letters to confirm.';
+            return error.classList.remove('hidden');
+        }
+        if (!confirm('Last check: permanently delete your account and all of its data?')) return;
+        try {
+            await api('/api/account/delete', { method: 'POST', body: { password: document.getElementById('delete-password').value, confirm: confirmText } });
+        } catch (err) {
+            error.textContent = err.message;
+            return error.classList.remove('hidden');
+        }
+        localStorage.removeItem('intakeCollapsed');
+        alert('Your account and all of its data have been deleted.');
+        window.location.href = '/';
+    });
+
+    // --- Mental health crisis support ---
+    // Helplines checked December 2026. The user's own country is listed first.
+    const CRISIS_LINES = {
+        US: { country: 'United States', name: '988 Suicide & Crisis Lifeline', call: '988', text: '988' },
+        CA: { country: 'Canada', name: '988 Suicide Crisis Helpline', call: '988', text: '988' },
+        IN: { country: 'India', name: 'Tele-MANAS (24/7, many languages)', call: '14416' },
+        GB: { country: 'United Kingdom', name: 'Samaritans', call: '116 123' },
+        IE: { country: 'Ireland', name: 'Samaritans', call: '116 123' },
+        AU: { country: 'Australia', name: 'Lifeline', call: '13 11 14' },
+        NZ: { country: 'New Zealand', name: 'Need to talk? 1737', call: '1737', text: '1737' },
+        MX: { country: 'Mexico', name: 'Línea de la Vida', call: '800 911 2000' },
+        DE: { country: 'Germany', name: 'TelefonSeelsorge', call: '0800 111 0 111' },
+    };
+    const TIMEZONE_COUNTRY = [
+        [/^Asia\/(Kolkata|Calcutta)/, 'IN'], [/^Europe\/London/, 'GB'], [/^Europe\/Dublin/, 'IE'], [/^Europe\/Berlin/, 'DE'],
+        [/^Australia\//, 'AU'], [/^Pacific\/Auckland/, 'NZ'], [/^America\/(Mexico_City|Cancun|Monterrey|Tijuana|Merida)/, 'MX'],
+        [/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina)/, 'CA'], [/^(America|US)\//, 'US'],
+    ];
+    const userCountry = () => {
+        const region = (navigator.language || '').split('-')[1]?.toUpperCase();
+        if (CRISIS_LINES[region]) return region;
+        const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        return TIMEZONE_COUNTRY.find(([pattern]) => pattern.test(zone))?.[1] || null;
+    };
+    // Plain-language phrases people use; the AI also flags indirect ones the list can't catch.
+    const CRISIS_PATTERN = /\b(suicid\w*|kill(ing)? my ?self|end(ing)? (it all|my life)|take my (own )?life|want(ed)? to die|wanna die|don'?t want to (live|be alive|wake up)|better off dead|no reason to live|self[- ]?harm\w*|hurt(ing)? my ?self|cut(ting)? my ?self|overdose on purpose)\b/i;
+    let crisisShown = false;
+
+    const lineHtml = (line, big) => `
+        <div class="${big ? 'p-3 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40' : ''}">
+            <p class="${big ? 'font-semibold text-slate-800 dark:text-slate-100' : ''}">${escapeHtml(line.country)}: ${escapeHtml(line.name)}</p>
+            <p class="${big ? 'mt-1 flex flex-wrap gap-2' : 'text-xs'}">
+                <a href="tel:${line.call.replace(/\s/g, '')}" class="${big ? 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-sm font-semibold' : 'underline'}">Call ${escapeHtml(line.call)}</a>
+                ${line.text ? `<a href="sms:${line.text}" class="${big ? 'px-3 py-1.5 rounded-lg border border-indigo-400 text-indigo-700 dark:text-indigo-200 text-sm font-semibold' : 'underline ml-2'}">Text ${escapeHtml(line.text)}</a>` : ''}
+            </p>
+        </div>`;
+
+    const showCrisisSupport = () => {
+        if (crisisShown) return;
+        crisisShown = true;
+        const home = userCountry();
+        const homeLine = CRISIS_LINES[home];
+        document.getElementById('crisis-lines').innerHTML = (homeLine ? lineHtml(homeLine, true) : '')
+            + `<a href="https://findahelpline.com" target="_blank" rel="noopener" class="block text-sm text-indigo-700 dark:text-indigo-300 underline">Find a free helpline in any country (findahelpline.com)</a>`;
+        document.getElementById('crisis-other').innerHTML = Object.entries(CRISIS_LINES)
+            .filter(([code]) => code !== home).map(([, line]) => lineHtml(line, false)).join('');
+        document.getElementById('crisis-modal').classList.remove('hidden');
+        addMessageToChatLog(`💙 You're not alone. ${homeLine ? `${homeLine.name}: call ${homeLine.call}${homeLine.text ? ` or text ${homeLine.text}` : ''}.` : 'Free, confidential helplines: findahelpline.com.'} If you are in danger right now, call your local emergency number.`, 'alert');
+    };
+
+    const checkForCrisis = (text) => { if (CRISIS_PATTERN.test(text || '')) showCrisisSupport(); };
+
+    // --- Symptom check vs lab report mode ---
+    const setMode = (mode) => {
+        sessionMode = mode;
+        const lab = mode === 'lab';
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+        document.getElementById('symptom-uploads').classList.toggle('hidden', lab);
+        document.getElementById('lab-uploads').classList.toggle('hidden', !lab);
+        document.getElementById('intake-visit-section').classList.toggle('hidden', lab);
+        document.getElementById('health-history-label').textContent = lab ? 'What would you like to know? (optional)' : 'Describe Symptoms & Health History';
+        healthHistoryInput.placeholder = lab
+            ? 'e.g. "Is my father\'s cholesterol okay?" You can also paste the values here if you have no file.'
+            : 'Describe symptoms... (Required if no file uploaded)';
+        healthHistoryInput.rows = lab ? 4 : 8;
+        analyzeBtn.textContent = lab ? 'Explain the Report' : 'Start Diagnostic Session';
+    };
+    document.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+    document.getElementById('lab-upload-btn').addEventListener('click', () => fileUploader.click());
+
+    // --- Follow-up check-ins ---
+    const followupBanner = document.getElementById('followup-banner');
+    let followups = [];
+
+    const timeAgo = (hours) => hours < 24 ? `${hours} hour${hours === 1 ? '' : 's'} ago` : `${Math.round(hours / 24)} day${Math.round(hours / 24) === 1 ? '' : 's'} ago`;
+
+    const renderFollowup = () => {
+        const item = followups[0];
+        followupBanner.classList.toggle('hidden', !item);
+        if (!item) return;
+        const owner = memberById(item.member_id ?? null);
+        const subject = owner ? escapeHtml(owner.name) : 'you';
+        document.getElementById('followup-count').textContent = followups.length > 1 ? `· 1 of ${followups.length}` : '';
+        document.getElementById('followup-text').innerHTML =
+            `${timeAgo(item.hours_ago || 0)}, ${subject} had a report for <span class="font-semibold">"${escapeHtml(item.title)}"</span>`
+            + (item.top_condition ? ` (most likely: ${escapeHtml(item.top_condition)})` : '')
+            + `. <span class="font-semibold">How ${owner ? `is ${subject}` : 'are you'} feeling now?</span>`;
+        document.getElementById('followup-actions').classList.remove('hidden');
+    };
+
+    const loadFollowups = async () => {
+        try { followups = (await api('/api/followups')).followups; } catch (e) { followups = []; }
+        renderFollowup();
+    };
+
+    document.getElementById('followup-actions').addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-followup]');
+        const item = followups[0];
+        if (!btn || !item) return;
+        const answer = btn.dataset.followup;
+        try {
+            await api(`/api/sessions/${item.id}/followup`, { method: 'POST', body: { status: answer } });
+        } catch (err) {
+            return alert(`Could not save your answer: ${err.message}`);
+        }
+        followups.shift();
+
+        if (answer === 'better') {
+            document.getElementById('followup-actions').classList.add('hidden');
+            document.getElementById('followup-text').textContent = "Glad to hear it's improving! Keep following the care tips until recovery is complete.";
+            setTimeout(renderFollowup, 3500);
+            return;
+        }
+        renderFollowup();
+        if (answer === 'dismissed') return;
+
+        // Same or worse: reopen that session and let the AI re-assess.
+        await viewPastSession(item.id);
+        const days = Math.max(1, Math.round((item.hours_ago || 24) / 24));
+        const feeling = answer === 'worse' ? 'worse' : 'about the same';
+        const message = `Follow-up check-in, about ${days} day${days === 1 ? '' : 's'} after the report: ${memberById(item.member_id ?? null) ? 'they feel' : 'I feel'} ${feeling}.`;
+        conversationHistory.push({ role: 'user', parts: [{ text: message }] });
+        addMessageToChatLog(message, 'user');
+        fetchAIResponse();
+    });
+
+    // --- Medicine checker (openFDA) ---
+    const medModal = document.getElementById('med-modal');
+    const medResult = document.getElementById('med-result');
+    const ALERT_STYLES = {
+        danger: 'bg-red-50 border-red-300 text-red-900 dark:bg-red-950/60 dark:border-red-800 dark:text-red-100',
+        warning: 'bg-amber-50 border-amber-300 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-100',
+        info: 'bg-sky-50 border-sky-300 text-sky-900 dark:bg-sky-950/50 dark:border-sky-800 dark:text-sky-100',
+    };
+
+    const openMedicineChecker = (name = '') => {
+        medModal.classList.remove('hidden');
+        const input = document.getElementById('med-name');
+        input.value = name.replace(/\(.*?\)/g, '').trim();
+        if (input.value) checkMedicine(input.value);
+        else { medResult.innerHTML = ''; input.focus(); }
+    };
+
+    const medLoading = (text) => `<div class="flex items-center gap-3 py-6 justify-center text-slate-500"><div class="loader" style="width:24px;height:24px;border-width:3px"></div>${escapeHtml(text)}</div>`;
+
+    // `header` keeps the photo identification visible above the label details.
+    const checkMedicine = async (name, header = '') => {
+        medResult.innerHTML = header + medLoading(`Looking up ${name}...`);
+        let d;
+        try {
+            d = await api(`/api/medicine?name=${encodeURIComponent(name)}${currentMemberId ? `&member=${currentMemberId}` : ''}`);
+        } catch (err) {
+            medResult.innerHTML = header + `<p class="p-3 rounded-lg border ${ALERT_STYLES.warning}">${escapeHtml(err.message)}</p>`;
+            return;
+        }
+        if (!d.found) {
+            medResult.innerHTML = header + `<p class="p-3 rounded-lg border ${ALERT_STYLES.info}">No FDA label found for "${escapeHtml(name)}". The FDA database uses U.S. names, so try the generic (ingredient) name, e.g. "acetaminophen" instead of a local brand.</p>`;
+            return;
+        }
+        const m = d.medicine;
+        const title = m.generic_names[0] || m.searched_as;
+        const isRx = /prescription/i.test(m.product_type);
+        const alertsHtml = d.alerts.length
+            ? d.alerts.map(a => `<p class="p-3 rounded-lg border ${ALERT_STYLES[a.level] || ALERT_STYLES.info}">${a.level === 'danger' ? '⛔ ' : a.level === 'warning' ? '⚠️ ' : 'ℹ️ '}${escapeHtml(a.text)}</p>`).join('')
+            : `<p class="p-3 rounded-lg border ${ALERT_STYLES.info}">No conflicts found with ${escapeHtml(d.checked_for === 'You' ? 'your' : d.checked_for + "'s")} saved health profile. ${d.checked_for === 'You' ? 'Fill in the Health Profile' : 'Keep their Health Profile up to date'} (allergies, medicines, conditions) for a better check.</p>`;
+        const recallsHtml = m.recalls.length ? `
+            <details class="rounded-lg border border-slate-200 dark:border-slate-700">
+                <summary class="cursor-pointer p-3 font-semibold">Recent FDA recalls mentioning this medicine (${m.recalls.length})</summary>
+                <div class="px-3 pb-3 space-y-2">${m.recalls.map(r => `
+                    <div class="text-xs"><p class="font-semibold">${escapeHtml(r.date)} · ${escapeHtml(r.classification)} · ${escapeHtml(r.status)}</p>
+                    <p class="text-slate-600 dark:text-slate-400">${escapeHtml(r.reason)}</p></div>`).join('')}
+                    <p class="text-xs text-slate-500">Recalls usually affect specific batches from one manufacturer, not every product with this ingredient.</p>
+                </div>
+            </details>` : '';
+        const sectionsHtml = m.sections.map((s, i) => `
+            <details class="rounded-lg border border-slate-200 dark:border-slate-700" ${i < 2 || s.key === 'boxed_warning' ? 'open' : ''}>
+                <summary class="cursor-pointer p-3 font-semibold ${s.key === 'boxed_warning' ? 'text-red-700 dark:text-red-300' : ''}">${escapeHtml(s.title)}</summary>
+                <p class="px-3 pb-3 text-slate-700 dark:text-slate-300 leading-relaxed">${escapeHtml(s.text)}</p>
+            </details>`).join('');
+        medResult.innerHTML = header + `
+            <div class="flex flex-wrap items-center gap-2">
+                <h4 class="text-xl font-bold capitalize text-slate-900 dark:text-white">${escapeHtml(title.toLowerCase())}</h4>
+                ${badge(isRx ? 'Prescription' : 'Over the counter', isRx ? SEVERITY_STYLES.high : SEVERITY_STYLES.low)}
+            </div>
+            ${m.brand_names.length ? `<p class="text-xs text-slate-500 dark:text-slate-400">Example brands: ${escapeHtml(m.brand_names.join(', '))}${m.manufacturer ? ` · Label by ${escapeHtml(m.manufacturer)}` : ''}</p>` : ''}
+            <div class="space-y-2">${alertsHtml}</div>
+            ${recallsHtml}
+            ${sectionsHtml}
+            <p class="text-xs text-slate-500 dark:text-slate-400">Source: U.S. FDA drug label via openFDA. Labels differ between brands and countries. This is not medical advice; ask a pharmacist or doctor before starting or combining medicines.</p>`;
+    };
+
+    document.getElementById('open-med-checker').addEventListener('click', () => openMedicineChecker());
+    document.getElementById('med-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('med-name').value.trim();
+        if (name) checkMedicine(name);
+    });
+
+    // --- Medicine checker: identify from a photo ---
+    // Phone photos are often 5-10 MB; shrinking them first makes the AI answer much faster.
+    const shrinkPhoto = (file, maxSide = 1600) => new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('This photo format could not be opened. Please use a JPG or PNG photo.')); };
+        img.src = url;
+    });
+
+    const PHOTO_CONFIDENCE_TEXT = { high: 'Read from the label', medium: 'Likely match', low: 'Uncertain guess' };
+    const PHOTO_CONFIDENCE_STYLE = { high: SEVERITY_STYLES.low, medium: SEVERITY_STYLES.medium, low: SEVERITY_STYLES.high };
+
+    const photoHeader = (photoUrl, d, chosenIndex) => {
+        const candidates = d.medicines.map((m, i) => `
+            <button type="button" data-photo-pick="${i}" class="text-left p-2.5 rounded-lg border ${i === chosenIndex ? 'border-violet-500 bg-violet-50 dark:bg-violet-950/40' : 'border-slate-200 dark:border-slate-700 hover:border-violet-400'}">
+                <span class="font-semibold capitalize text-slate-800 dark:text-slate-100">${escapeHtml(m.name)}</span>
+                ${m.strength ? `<span class="text-slate-500"> ${escapeHtml(m.strength)}</span>` : ''}
+                ${m.brand ? `<span class="block text-xs text-slate-500 dark:text-slate-400">Brand: ${escapeHtml(m.brand)}</span>` : ''}
+                <span class="mt-1 inline-block">${badge(PHOTO_CONFIDENCE_TEXT[m.confidence], PHOTO_CONFIDENCE_STYLE[m.confidence])}</span>
+            </button>`).join('');
+        const fromTablet = d.medicines.some(m => m.source === 'imprint');
+        const uncertain = fromTablet || d.medicines.every(m => m.confidence === 'low');
+        return `
+            <div class="p-3 rounded-lg border border-slate-200 dark:border-slate-700 space-y-2 mb-3">
+                <div class="flex gap-3">
+                    <img src="${photoUrl}" alt="Your photo" class="w-20 h-20 object-cover rounded-md border border-slate-200 dark:border-slate-700 flex-shrink-0">
+                    <div class="min-w-0">
+                        <p class="font-semibold text-slate-800 dark:text-slate-100">Identified from your photo</p>
+                        ${d.description ? `<p class="text-xs text-slate-600 dark:text-slate-400">${escapeHtml(d.description)}</p>` : ''}
+                        ${d.imprint ? `<p class="text-xs text-slate-600 dark:text-slate-400">Imprint: <span class="font-mono">${escapeHtml(d.imprint)}</span></p>` : ''}
+                    </div>
+                </div>
+                ${d.medicines.length > 1 ? '<p class="text-xs text-slate-500">Tap a name to see its details:</p>' : ''}
+                <div class="grid sm:grid-cols-3 gap-2">${candidates}</div>
+                ${uncertain ? `<p class="p-2 rounded-lg border text-xs ${ALERT_STYLES.warning}">⚠️ ${fromTablet ? 'This was identified from the tablet itself, not a printed name' : 'The photo was hard to read'}, so it may be wrong. Check it against the packaging or ask a pharmacist before taking it.</p>` : ''}
+            </div>`;
+    };
+
+    const identifyFromPhoto = async (file) => {
+        let dataUrl;
+        try { dataUrl = await shrinkPhoto(file); } catch (err) {
+            medResult.innerHTML = `<p class="p-3 rounded-lg border ${ALERT_STYLES.warning}">${escapeHtml(err.message)}</p>`;
+            return;
+        }
+        const preview = `<img src="${dataUrl}" alt="Your photo" class="w-28 h-28 object-cover rounded-lg mx-auto border border-slate-200 dark:border-slate-700">`;
+        medResult.innerHTML = preview + medLoading('Reading the photo... this can take up to a minute.');
+        let d;
+        try {
+            d = await api('/api/medicine/identify', { method: 'POST', body: { image: { mimeType: 'image/jpeg', data: dataUrl.split(',')[1] } } });
+        } catch (err) {
+            medResult.innerHTML = preview + `<p class="mt-3 p-3 rounded-lg border ${ALERT_STYLES.warning}">${escapeHtml(err.message)}</p>`;
+            loadAccountInfo();
+            return;
+        }
+        if (!d.identified) {
+            medResult.innerHTML = preview + `<p class="mt-3 p-3 rounded-lg border ${ALERT_STYLES.info}">Couldn't identify a medicine in this photo. ${escapeHtml(d.reason || 'Try a sharper photo of the strip, box or label with the name visible.')}</p>`;
+            return;
+        }
+        const show = (index) => {
+            const header = photoHeader(dataUrl, d, index);
+            const chosen = d.medicines[index];
+            if (chosen.confidence === 'low' && index === 0 && !show.picked) {
+                medResult.innerHTML = header + `<p class="p-3 rounded-lg border ${ALERT_STYLES.info}">The match is uncertain, so nothing was looked up yet. Tap a name above if it matches your packaging.</p>`;
+            } else {
+                document.getElementById('med-name').value = chosen.name;
+                checkMedicine(chosen.name, header);
+            }
+        };
+        medResult.onclick = (e) => {
+            const pick = e.target.closest('[data-photo-pick]');
+            if (!pick) return;
+            show.picked = true;
+            show(Number(pick.dataset.photoPick));
+        };
+        show(0);
+    };
+
+    // --- Doctor-ready summary (printed or saved as PDF by the browser) ---
+    const PDF_PROFILE_FIELDS = [
+        ['Age', p => p.age], ['Sex', p => p.sex], ['Height', p => p.height_cm && `${p.height_cm} cm`],
+        ['Weight', p => p.weight_kg && `${p.weight_kg} kg`], ['Pregnancy', p => p.pregnancy],
+        ['Long-term conditions', p => [...asArray(p.conditions), ...(p.other_conditions ? [p.other_conditions] : [])].join(', ')],
+        ['Current medicines', p => p.medications], ['Allergies', p => p.allergies],
+        ['Recent surgery or hospital stay', p => p.recent_surgery], ['Family history', p => asArray(p.family_history).join(', ')],
+        ['Smoking', p => p.smoking], ['Alcohol', p => p.alcohol], ['Recent travel', p => p.travel],
+    ];
+
+    // The interview as question/answer pairs, without the long intake text the app adds to the first message.
+    const interviewPairs = (conversation) => {
+        const pairs = [];
+        conversation.forEach((m, i) => {
+            if (m.role !== 'model') return;
+            let reply;
+            try { reply = JSON.parse(m.parts?.[0]?.text || '{}'); } catch (e) { return; }
+            const question = reply?.payload?.question;
+            const answer = conversation[i + 1]?.role === 'user' ? conversation[i + 1].parts.map(p => p.text).filter(Boolean).join(' ') : '';
+            if (question && answer) pairs.push([question, answer]);
+        });
+        return pairs;
+    };
+
+    const openDoctorSummary = () => {
+        const session = allSessions.find(s => s.id === currentSessionId);
+        const report = session?.diagnosis;
+        if (!report) return alert('Finish the session first: the summary is made from the finished report.');
+        const owner = memberById(session.member_id ?? null);
+        const patient = owner ? `${owner.name} (${owner.relation.toLowerCase()} of ${accountInfo?.username || 'the account holder'})` : (accountInfo?.username || 'Account holder');
+        const profile = collectProfile();
+        const isLab = report._type === 'lab';
+        const firstText = conversationHistory[0]?.parts?.find(p => p.text)?.text || '';
+        const complaint = firstLineText(firstText);
+        const sessionDate = new Date(session.id).toLocaleString();
+        const e = escapeHtml, t = (v) => e(asText(v));
+        const list = (items, render = t) => asArray(items).length ? `<ul>${asArray(items).map(x => `<li>${render(x)}</li>`).join('')}</ul>` : '';
+        const section = (title, inner) => inner ? `<h2>${e(title)}</h2>${inner}` : '';
+
+        const profileRows = PDF_PROFILE_FIELDS.map(([label, get]) => [label, get(profile)]).filter(([, v]) => v)
+            .map(([label, v]) => `<tr><th>${e(label)}</th><td>${t(v)}</td></tr>`).join('');
+
+        let body;
+        if (isLab) {
+            const rows = asArray(report.results).map(r => {
+                const flag = asText(r.flag).toLowerCase() || 'normal';
+                return `<tr class="${flag !== 'normal' ? 'abn' : ''}"><td>${t(r.test)}</td><td><b>${t(r.value)}</b> ${t(r.unit)}</td><td>${t(r.reference_range)}</td><td class="flag-${e(flag)}">${e(flag)}</td></tr>`;
+            }).join('');
+            body = `
+                ${section('Report', `<p><b>${t(report.report_type) || 'Lab report'}</b>${report.report_date ? ` · dated ${t(report.report_date)}` : ''} · overall: <b>${t(report.overall)}</b></p><p>${t(report.summary)}</p>`)}
+                ${rows ? section('Results (as read from the uploaded report)', `<table class="grid"><thead><tr><th>Test</th><th>Result</th><th>Reference range</th><th>Flag</th></tr></thead><tbody>${rows}</tbody></table>`) : ''}
+                ${section('Key findings', list(report.key_findings))}
+                ${section('Questions for the doctor', list(report.questions_for_doctor))}
+                ${section('Suggested follow-up', report.follow_up ? `<p>${t(report.follow_up)}</p>` : '')}`;
+        } else {
+            const explanation = typeof report.detailed_explanation === 'string' ? { overview: report.detailed_explanation } : (report.detailed_explanation || {});
+            const pairs = interviewPairs(conversationHistory);
+            body = `
+                ${section('Presenting complaint (patient\'s words)', complaint ? `<p>${e(complaint)}</p>` : '')}
+                ${section('Symptom interview', pairs.length ? `<table class="grid"><tbody>${pairs.map(([q, a]) => `<tr><th>${e(q)}</th><td>${e(a)}</td></tr>`).join('')}</tbody></table>` : '')}
+                ${section('AI assessment', `<p>${[report.severity && `Severity: <b>${t(report.severity)}</b>`, report.specialty && `Suggested specialty: <b>${t(report.specialty)}</b>`, report.urgency && `Urgency: <b>${t(report.urgency)}</b>`].filter(Boolean).join(' · ')}</p>${report.summary ? `<p>${t(report.summary)}</p>` : ''}${explanation.clinical_reasoning ? `<p>${t(explanation.clinical_reasoning)}</p>` : ''}`)}
+                ${section('Differential diagnosis (AI estimate)', list(report.potential_conditions, c => `<b>${t(c.name)}</b>${Number(c.likelihood) ? ` (${Math.round(Number(c.likelihood))}%)` : ''}${c.description ? ` · ${t(c.description)}` : ''}`))}
+                ${section('Red flags discussed with the patient', list(report.red_flags, f => t(f.sign || f)))}
+                ${section('Tests the AI suggested', list(report.recommended_tests, x => `${t(x.name || x)}${x.purpose ? ` · ${t(x.purpose)}` : ''}`))}
+                ${section('Medicines the AI mentioned (not prescribed)', list(report.commercial_medications, m => `${t(m.name || m)}${m.drug_class ? ` (${t(m.drug_class)})` : ''}`))}
+                ${section('Patient\'s questions for the doctor', list(explanation.questions_for_doctor))}`;
+        }
+
+        const title = `Health summary - ${owner ? owner.name : (accountInfo?.username || 'patient')} - ${new Date(session.id).toISOString().slice(0, 10)}`;
+        const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${e(title)}</title>
+            <style>
+                @page { size: A4; margin: 16mm; }
+                body { font-family: Inter, -apple-system, Segoe UI, Arial, sans-serif; color: #0f172a; font-size: 11pt; line-height: 1.45; max-width: 780px; margin: 24px auto; padding: 0 16px; }
+                header { border-bottom: 2px solid #4338ca; padding-bottom: 8px; margin-bottom: 8px; }
+                h1 { font-size: 18pt; margin: 0; } h2 { font-size: 12pt; color: #4338ca; margin: 18px 0 6px; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; }
+                .meta { color: #475569; font-size: 9.5pt; margin-top: 4px; }
+                table { width: 100%; border-collapse: collapse; } th, td { text-align: left; vertical-align: top; padding: 4px 6px; border-bottom: 1px solid #e2e8f0; }
+                table.info th { width: 34%; color: #475569; font-weight: 600; } table.grid th { color: #334155; font-weight: 600; width: 45%; }
+                table.grid thead th { background: #f1f5f9; width: auto; } tr.abn td { background: #fff7ed; }
+                .flag-high, .flag-low, .flag-critical { color: #b91c1c; font-weight: 700; } .flag-borderline { color: #b45309; font-weight: 700; }
+                ul { margin: 4px 0; padding-left: 18px; } li { margin: 2px 0; }
+                .note { margin-top: 20px; font-size: 9pt; color: #475569; border-top: 1px solid #e2e8f0; padding-top: 8px; }
+                .actions { margin: 16px 0; } .actions button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 0; background: #4338ca; color: #fff; cursor: pointer; }
+                @media print { .actions { display: none; } body { margin: 0; } }
+            </style></head><body>
+            <div class="actions"><button onclick="window.print()">Save as PDF / Print</button></div>
+            <header>
+                <h1>${isLab ? 'Lab report summary' : 'Symptom assessment summary'}</h1>
+                <div class="meta">Patient: <b>${e(patient)}</b> · Session: ${e(sessionDate)} · Prepared: ${e(new Date().toLocaleString())}</div>
+                <div class="meta">Prepared for a clinician by AI Health Assistant from information the patient entered.</div>
+            </header>
+            ${profileRows ? section('Patient-reported health profile', `<table class="info"><tbody>${profileRows}</tbody></table>`) : ''}
+            ${body}
+            <p class="note">This summary was generated by an AI tool from information entered by the patient and has not been reviewed by a clinician.
+                The differential diagnosis and suggestions are AI estimates, not diagnoses${isLab ? ', and lab values were read automatically from the uploaded report; check them against the original' : ''}.</p>
+            </body></html>`;
+
+        const win = window.open('', '_blank');
+        if (!win) return alert('Please allow pop-ups for this site to create the PDF.');
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
+        win.focus();
+        setTimeout(() => win.print(), 400);
+    };
+
+    // --- Lab trends over time ---
+    // Different labs print the same test under different names; these map to one series.
+    const TEST_ALIASES = [
+        [/^(hba1c|hemoglobina1c|haemoglobina1c|glycatedh(a)?emoglobin|glycosylatedh(a)?emoglobin|a1c)/, 'hba1c'],
+        [/^(ldl|ldlcholesterol|ldlc|lowdensitylipoprotein)/, 'ldl'],
+        [/^(hdl|hdlcholesterol|hdlc|highdensitylipoprotein)/, 'hdl'],
+        [/^(totalcholesterol|cholesteroltotal|cholesterol)$/, 'cholesterol'],
+        [/^(triglycerides?|tg)$/, 'triglycerides'],
+        [/^(fastingglucose|glucosefasting|fastingbloodsugar|fbs|fastingplasmaglucose|fpg)/, 'fastingglucose'],
+        [/^(h(a)?emoglobin|hgb|hb)$/, 'hemoglobin'],
+        [/^(tsh|thyroidstimulatinghormone)/, 'tsh'],
+        [/^(vitamind|25ohvitamind|25hydroxyvitamind|vitamind3|25ohd)/, 'vitamind'],
+        [/^(vitaminb12|b12|cobalamin)/, 'b12'],
+        [/^(creatinine|serumcreatinine)$/, 'creatinine'],
+        [/^(egfr|estimatedgfr)/, 'egfr'],
+    ];
+    const seriesKey = (name, unit) => {
+        const flat = asText(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+        const alias = TEST_ALIASES.find(([pattern]) => pattern.test(flat));
+        return `${alias ? alias[1] : flat}|${asText(unit).toLowerCase().replace(/\s/g, '')}`;
+    };
+    const parseNumber = (value) => {
+        const match = asText(value).replace(/,/g, '').match(/-?\d+(\.\d+)?/);
+        return match ? Number(match[0]) : null;
+    };
+    const parseRange = (text) => {
+        const s = asText(text).replace(/,/g, '');
+        const both = s.match(/(-?\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(-?\d+(?:\.\d+)?)/);
+        if (both) return { low: Number(both[1]), high: Number(both[2]) };
+        const below = s.match(/(?:<|≤|below|less than|up to)\s*(-?\d+(?:\.\d+)?)/i);
+        if (below) return { low: null, high: Number(below[1]) };
+        const above = s.match(/(?:>|≥|above|more than|over)\s*(-?\d+(?:\.\d+)?)/i);
+        if (above) return { low: Number(above[1]), high: null };
+        return { low: null, high: null };
+    };
+
+    const buildTrends = (memberId) => {
+        const series = new Map();
+        allSessions.filter(s => (s.member_id ?? null) === memberId && s.diagnosis?._type === 'lab').forEach(s => {
+            const parsedDate = Date.parse(asText(s.diagnosis.report_date));
+            const when = Number.isNaN(parsedDate) ? s.id : parsedDate;
+            asArray(s.diagnosis.results).forEach(r => {
+                const value = parseNumber(r.value);
+                if (value === null) return;
+                const key = seriesKey(r.test, r.unit);
+                if (!series.has(key)) series.set(key, { name: asText(r.test), unit: asText(r.unit), points: [] });
+                const entry = series.get(key);
+                if (entry.points.some(p => p.when === when && p.value === value)) return; // same report saved twice
+                entry.points.push({ when, value, flag: asText(r.flag).toLowerCase() || 'normal', range: parseRange(r.reference_range), raw: asText(r.value) });
+            });
+        });
+        return [...series.values()].map(s => {
+            s.points.sort((a, b) => a.when - b.when);
+            s.latest = s.points[s.points.length - 1];
+            s.name = s.name || 'Test';
+            return s;
+        }).sort((a, b) => (b.points.length > 1) - (a.points.length > 1) || (b.latest.flag !== 'normal') - (a.latest.flag !== 'normal') || b.points.length - a.points.length);
+    };
+
+    const FLAG_COLORS = { normal: '#059669', borderline: '#d97706', high: '#dc2626', low: '#dc2626', critical: '#991b1b' };
+    const trendChart = (s) => {
+        const W = 600, H = 190, padL = 46, padR = 16, padT = 14, padB = 34;
+        const range = s.latest.range;
+        const values = s.points.map(p => p.value).concat([range.low, range.high].filter(v => v !== null));
+        let min = Math.min(...values), max = Math.max(...values);
+        if (min === max) { min -= 1; max += 1; }
+        const pad = (max - min) * 0.12;
+        min -= pad; max += pad;
+        const inset = 22;
+        const x = (i) => s.points.length === 1 ? (padL + W - padR) / 2 : padL + inset + (i / (s.points.length - 1)) * (W - padL - padR - 2 * inset);
+        const anchor = (i) => s.points.length === 1 ? 'middle' : i === 0 ? 'start' : i === s.points.length - 1 ? 'end' : 'middle';
+        const labelX = (i) => x(i) + (anchor(i) === 'start' ? -inset : anchor(i) === 'end' ? inset : 0);
+        const y = (v) => padT + (1 - (v - min) / (max - min)) * (H - padT - padB);
+        const fmt = (v) => Math.abs(v) >= 100 ? v.toFixed(0) : Number(v.toFixed(2)).toString();
+        const band = (range.low !== null || range.high !== null)
+            ? `<rect x="${padL}" width="${W - padL - padR}" y="${y(range.high ?? max)}" height="${Math.max(0, y(range.low ?? min) - y(range.high ?? max))}" class="fill-emerald-500/10"></rect>` : '';
+        const line = s.points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
+        const labelEvery = Math.ceil(s.points.length / 6);
+        const dots = s.points.map((p, i) => `
+            <circle cx="${x(i)}" cy="${y(p.value)}" r="5" fill="${FLAG_COLORS[p.flag] || FLAG_COLORS.normal}"><title>${escapeHtml(new Date(p.when).toLocaleDateString())}: ${escapeHtml(p.raw)} ${escapeHtml(s.unit)} (${escapeHtml(p.flag)})</title></circle>
+            <text x="${x(i)}" y="${y(p.value) - 9}" text-anchor="middle" class="fill-slate-700 dark:fill-slate-200" font-size="11" font-weight="600">${escapeHtml(fmt(p.value))}</text>
+            ${i % labelEvery === 0 || i === s.points.length - 1 ? `<text x="${labelX(i)}" y="${H - 12}" text-anchor="${anchor(i)}" class="fill-slate-500 dark:fill-slate-400" font-size="10">${escapeHtml(new Date(p.when).toLocaleDateString(undefined, { month: 'short', year: '2-digit', day: 'numeric' }))}</text>` : ''}`).join('');
+        return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="${escapeHtml(s.name)} over time">
+            ${band}
+            <text x="${padL - 6}" y="${y(max - pad) + 4}" text-anchor="end" class="fill-slate-400" font-size="10">${escapeHtml(fmt(max - pad))}</text>
+            <text x="${padL - 6}" y="${y(min + pad) + 4}" text-anchor="end" class="fill-slate-400" font-size="10">${escapeHtml(fmt(min + pad))}</text>
+            <line x1="${padL}" x2="${W - padR}" y1="${H - padB}" y2="${H - padB}" class="stroke-slate-300 dark:stroke-slate-600"></line>
+            <path d="${line}" fill="none" class="stroke-indigo-500" stroke-width="2.5" stroke-linejoin="round"></path>
+            ${dots}
+        </svg>`;
+    };
+
+    const openTrends = () => {
+        const owner = memberById(currentMemberId);
+        document.getElementById('trends-for').textContent = `From the lab reports saved for ${owner ? owner.name : 'you'}. Switch "Who is this for?" to see someone else's.`;
+        const trends = buildTrends(currentMemberId);
+        const body = document.getElementById('trends-body');
+        if (!trends.length) {
+            body.innerHTML = `<p class="p-3 rounded-lg border ${ALERT_STYLES.info}">No lab results saved yet. Explain a lab report with "🧪 Explain a lab report" and its values will appear here. Upload later reports too, and each test becomes a chart.</p>`;
+        } else {
+            const charted = trends.filter(s => s.points.length > 1);
+            const single = trends.filter(s => s.points.length === 1);
+            const change = (s) => {
+                const first = s.points[0].value, last = s.latest.value;
+                if (first === 0) return '';
+                const pct = ((last - first) / Math.abs(first)) * 100;
+                return `${pct > 0 ? '▲' : pct < 0 ? '▼' : '■'} ${Math.abs(pct).toFixed(pct && Math.abs(pct) < 10 ? 1 : 0)}% since ${new Date(s.points[0].when).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`;
+            };
+            body.innerHTML = `
+                ${charted.map(s => `
+                    <section class="p-4 rounded-lg border border-slate-200 dark:border-slate-700">
+                        <div class="flex flex-wrap items-baseline justify-between gap-2">
+                            <h4 class="font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(s.name)} <span class="font-normal text-slate-500">${escapeHtml(s.unit)}</span></h4>
+                            <span class="text-xs text-slate-500 dark:text-slate-400">Latest <b class="text-slate-800 dark:text-slate-100">${escapeHtml(s.latest.raw)}</b> <span class="flag flag-${escapeHtml(s.latest.flag)}">${escapeHtml(s.latest.flag)}</span> · ${escapeHtml(change(s))}</span>
+                        </div>
+                        ${trendChart(s)}
+                        ${s.latest.range.low !== null || s.latest.range.high !== null ? '<p class="text-xs text-slate-500 dark:text-slate-400">Shaded band: reference range from the latest report.</p>' : ''}
+                    </section>`).join('')}
+                ${single.length ? `
+                    <section>
+                        <h4 class="font-semibold text-slate-700 dark:text-slate-200 mb-2">Measured once so far</h4>
+                        <div class="grid sm:grid-cols-2 gap-2">${single.map(s => `
+                            <div class="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                                <span class="text-slate-700 dark:text-slate-200">${escapeHtml(s.name)}</span>
+                                <span class="text-right"><b class="text-slate-900 dark:text-white">${escapeHtml(s.latest.raw)}</b> <span class="text-xs text-slate-500">${escapeHtml(s.unit)}</span> <span class="flag flag-${escapeHtml(s.latest.flag)}">${escapeHtml(s.latest.flag)}</span></span>
+                            </div>`).join('')}</div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Upload a later report with the same tests to turn these into charts.</p>
+                    </section>` : ''}
+                <p class="text-xs text-slate-500 dark:text-slate-400">Values were read automatically from your uploaded reports. Different labs can use different methods and ranges, so discuss changes with a doctor.</p>`;
+        }
+        document.getElementById('trends-modal').classList.remove('hidden');
+    };
+    document.addEventListener('click', (e) => { if (e.target.closest('[data-open-trends]')) openTrends(); });
+
+    const medPhotoInput = document.getElementById('med-photo-input');
+    document.getElementById('med-photo-btn').addEventListener('click', () => medPhotoInput.click());
+    medPhotoInput.addEventListener('change', () => {
+        const file = medPhotoInput.files[0];
+        medPhotoInput.value = '';
+        if (file) identifyFromPhoto(file);
+    });
     // --- Event Listeners ---
     analyzeBtn.addEventListener('click', () => {
         const userSymptoms = healthHistoryInput.value.trim();
-        if (!userSymptoms && uploadedFileData.length === 0) return alert('Please describe symptoms or upload a file.');
+        if (!userSymptoms && uploadedFileData.length === 0) {
+            return alert(sessionMode === 'lab' ? 'Please upload the lab report or paste its values.' : 'Please describe symptoms or upload a file.');
+        }
         
         // This is a new session
         currentSessionId = Date.now(); // Create a new ID for this session
         conversationHistory = [];
         emergencyWarned = false;
+        urgentSession = false;
         const intakeText = buildIntakeText();
         if (saveTimer) saveProfile();
         setIntakeVisible(false);
         
         initialInputArea.classList.add('hidden');
+        showSessionHeader();
         qaSection.classList.remove('hidden');
         outputContainer.innerHTML = '';
         outputContainer.classList.add('hidden');
@@ -1192,8 +2261,11 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.history-item.active').forEach(el => el.classList.remove('active'));
 
         const messageParts = [];
-        const symptomsText = userSymptoms || "User has not provided text symptoms; please analyze the attached file(s).";
-        const firstMessage = `Initial symptoms: ${symptomsText}\n\n${intakeText ? intakeText + '\n\n' : ''}${getHistorySummary()}`;
+        const firstLine = sessionMode === 'lab'
+            ? `Lab report request: ${userSymptoms || 'Please explain this lab report.'}`
+            : `Initial symptoms: ${userSymptoms || "User has not provided text symptoms; please analyze the attached file(s)."}`;
+        const patient = patientLine();
+        const firstMessage = `${firstLine}\n\n${patient ? patient + '\n\n' : ''}${intakeText ? intakeText + '\n\n' : ''}${getHistorySummary()}`;
         messageParts.push({ text: firstMessage });
         
         messageParts.push(...uploadedFileData); // Add file data objects
@@ -1202,6 +2274,9 @@ document.addEventListener('DOMContentLoaded', () => {
         conversationHistory.push({ role: 'user', parts: messageParts });
         if (userSymptoms) addMessageToChatLog(userSymptoms, 'user');
         if (messageParts.length > 1) addMessageToChatLog(`🖼️ ${messageParts.length - 1} file(s) attached.`, 'user');
+        crisisShown = false;
+        checkForCrisis(userSymptoms);
+        checkForEmergency(userSymptoms);
         
         fetchAIResponse();
     });
@@ -1211,18 +2286,34 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!userAnswer) return;
         conversationHistory.push({ role: 'user', parts: [{ text: userAnswer }] });
         addMessageToChatLog(userAnswer, 'user');
+        checkForCrisis(userAnswer);
+        checkForEmergency(userAnswer);
         qaInput.value = '';
         fetchAIResponse();
     });
     
+    // During a session the "Who is this for?" chips are replaced by a read-only label.
+    const showSessionHeader = () => {
+        document.getElementById('member-bar').classList.add('hidden');
+        const owner = memberById(currentMemberId);
+        const label = document.getElementById('session-for');
+        label.innerHTML = `${sessionMode === 'lab' ? '🧪 Lab report' : '🩺 Symptom check'} for <span class="font-semibold">${owner ? `${escapeHtml(owner.name)} (${escapeHtml(owner.relation.toLowerCase())})` : 'you'}</span>`;
+        label.classList.remove('hidden');
+    };
+
     const startNewSession = () => {
          currentSessionId = null; 
          conversationHistory = [];
          uploadedFileData = [];
          healthHistoryInput.value = '';
          emergencyWarned = false;
+         urgentSession = false;
+         crisisShown = false;
          resetVisitFields();
          setIntakeVisible(true);
+         document.getElementById('member-bar').classList.remove('hidden');
+         document.getElementById('session-for').classList.add('hidden');
+         setMode(sessionMode);
          initialInputArea.classList.remove('hidden');
          qaSection.classList.add('hidden');
          chatLog.innerHTML = '';
@@ -1251,22 +2342,27 @@ document.addEventListener('DOMContentLoaded', () => {
         currentSessionId = session.id;
         conversationHistory = session.conversation; // Load the history
         emergencyWarned = false;
+        urgentSession = false;
+        crisisShown = false;
+        sessionMode = session.mode === 'lab' || session.diagnosis?._type === 'lab' ? 'lab' : 'symptom';
+        lastLabType = session.diagnosis?.report_type || '';
+        if ((session.member_id ?? null) !== currentMemberId) await switchMember(session.member_id ?? null);
         setIntakeVisible(false);
         
         initialInputArea.classList.add('hidden');
+        showSessionHeader();
         qaSection.classList.remove('hidden');
         loader.classList.add('hidden');
         
         chatLog.innerHTML = '';
         let recoveredDiagnosis = null;
         // Re-build chat log from history
-        conversationHistory.forEach(msg => {
+        conversationHistory.forEach((msg, index) => {
             if (msg.role === 'user') {
                 const textPart = msg.parts.find(p => p.text);
                 if (textPart) {
-                    const userTextMatch = textPart.text.match(/Initial symptoms: (.*?)\n/);
-                    const userText = userTextMatch ? userTextMatch[1] : textPart.text;
-                    if(userText && !userText.startsWith("User has not")) addMessageToChatLog(userText, 'user');
+                    const userText = index === 0 ? firstLineText(textPart.text) ?? textPart.text : textPart.text;
+                    if (userText) addMessageToChatLog(userText, 'user');
                 }
                 const filePart = msg.parts.find(p => p.inlineData);
                 if(filePart) addMessageToChatLog(`🖼️ File was attached for analysis.`, 'user');
@@ -1275,6 +2371,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     const modelResponse = normalizeAIResponse(JSON.parse(msg.parts[0].text));
                     if (modelResponse.status === 'needs_more_info') {
                         addMessageToChatLog(modelResponse.payload.question, 'ai');
+                    } else if (modelResponse.status === 'answer') {
+                        addMessageToChatLog(modelResponse.payload.answer, 'ai');
+                    } else if (modelResponse.status === 'lab_explained' && modelResponse.payload) {
+                        addMessageToChatLog("Report explained. See the results panel. You can ask me anything about it here.", 'ai');
+                        recoveredDiagnosis = { ...modelResponse.payload, _type: 'lab' };
                     } else if (modelResponse.status === 'diagnosis_ready' && modelResponse.payload) {
                         addMessageToChatLog("Analysis ready. See the results panel.", 'ai');
                         recoveredDiagnosis = modelResponse.payload;
@@ -1284,7 +2385,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         const diagnosis = session.diagnosis || recoveredDiagnosis;
-        if (diagnosis) {
+        if (diagnosis?._type === 'lab') {
+            displayLabResults(diagnosis);
+        } else if (diagnosis) {
             displayResults(diagnosis);
         } else {
             outputContainer.innerHTML = '';
@@ -1311,7 +2414,12 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // API keys now live only on the server; remove any left in this browser by older versions.
     ['apiKey_gemini', 'apiKey_openrouter', 'apiKey_groq'].forEach(key => localStorage.removeItem(key));
-    migrateLocalHistory().finally(loadHistory);
+    loadAccountInfo();
+    const membersReady = loadMembers().then(() => switchMember(null));
+    Promise.all([membersReady, migrateLocalHistory().finally(loadHistory)]).then(() => {
+        renderHistoryList();
+        loadFollowups();
+    });
 });
 </script>
 

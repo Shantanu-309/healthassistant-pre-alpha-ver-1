@@ -4,5 +4,6 @@
 # Local environment and runtime files
 .venv/
 flask_session/
+tools/
 __pycache__/
 *.pyc

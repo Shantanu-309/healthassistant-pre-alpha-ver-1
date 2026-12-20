@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terms of Use and Privacy Policy - AI Health Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        if ((localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .legal h2 { font-size: 1.5rem; font-weight: 700; margin-top: 2.5rem; }
+        .legal h3 { font-weight: 600; margin-top: 1.5rem; }
+        .legal p, .legal li { margin-top: 0.5rem; line-height: 1.7; }
+        .legal ul { list-style: disc; padding-left: 1.25rem; }
+    </style>
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300">
+    <main class="legal max-w-3xl mx-auto px-5 py-10">
+        <a href="/" class="text-sm text-indigo-600 hover:text-indigo-500">← Back to the app</a>
+        <h1 class="text-3xl font-bold text-slate-900 dark:text-white mt-4">Terms of Use and Privacy Policy</h1>
+        <p class="text-sm text-slate-500">Last updated: {{UPDATED}}</p>
+        <p class="mt-4 p-4 rounded-lg border border-red-300 bg-red-50 text-red-900 dark:bg-red-950/50 dark:border-red-800 dark:text-red-100">
+            <strong>This service is not a doctor and not for emergencies.</strong> If you or someone else may be in danger, call your local
+            emergency number now (for example 911, 112 or 999). If you are thinking about suicide or self-harm, contact a crisis line such as 988 (US and Canada) or 14416 (India).
+        </p>
+
+        <section id="terms">
+            <h2 class="text-slate-900 dark:text-white">Terms of Use</h2>
+
+            <h3 class="text-slate-900 dark:text-white">1. What this service is</h3>
+            <p>AI Health Assistant uses artificial intelligence (AI) to ask about symptoms, suggest possible explanations, explain lab reports and
+                look up medicine information. It is an information tool. It does not diagnose, treat or prescribe, and it does not replace a
+                qualified healthcare professional. Always talk to a doctor or pharmacist before making health decisions.</p>
+
+            <h3 class="text-slate-900 dark:text-white">2. AI can be wrong</h3>
+            <p>AI answers can be incomplete, out of date or wrong, including when reading uploaded reports and photos. Check important details
+                (such as lab values or medicine names) against the original document, and never ignore professional advice or delay seeking care
+                because of something this service said.</p>
+
+            <h3 class="text-slate-900 dark:text-white">3. Who can use it</h3>
+            <p>You must be 18 or older to create an account. You may add family members, including children, and enter information about them
+                only if you are their parent or guardian or have their permission.</p>
+
+            <h3 class="text-slate-900 dark:text-white">4. Your account</h3>
+            <ul>
+                <li>Keep your password private. You are responsible for activity on your account.</li>
+                <li>Do not use the service to harm others, break the law, overload or attack the service, or try to access other people's data.</li>
+                <li>We may limit, suspend or close accounts that misuse the service.</li>
+            </ul>
+
+            <h3 class="text-slate-900 dark:text-white">5. Medicine information</h3>
+            <p>Medicine details come from U.S. Food and Drug Administration (FDA) drug labels via openFDA. Labels and brand names differ between
+                countries, and the safety check only knows what is saved in the Health Profile.</p>
+
+            <h3 class="text-slate-900 dark:text-white">6. Availability and changes</h3>
+            <p>The service is provided "as is" and may be unavailable, limited (for example a daily number of AI requests) or changed at any time.
+                We may update these terms; if the changes matter, you will be asked to accept them again in the app.</p>
+
+            <h3 class="text-slate-900 dark:text-white">7. Liability</h3>
+            <p>To the extent the law allows, we are not liable for decisions made or harm suffered based on information from this service.</p>
+        </section>
+
+        <section id="privacy">
+            <h2 class="text-slate-900 dark:text-white">Privacy Policy</h2>
+
+            <h3 class="text-slate-900 dark:text-white">What we store</h3>
+            <ul>
+                <li><strong>Account:</strong> your username, a securely hashed password (we cannot see it), when you joined, last sign-in and when you accepted these terms.</li>
+                <li><strong>Health information you enter:</strong> Health Profiles for you and any family members (for example age, conditions, medicines and allergies).</li>
+                <li><strong>Sessions:</strong> your symptom descriptions and answers, files you upload in a session (such as scans and lab reports), the AI's questions and reports, and your follow-up check-in answers.</li>
+                <li><strong>Usage and security records:</strong> the number of AI requests per day, and sign-in and account events with the IP address they came from, to protect accounts from misuse.</li>
+            </ul>
+            <p>Photos used in the medicine checker are sent to the AI to read the name and are not stored.</p>
+
+            <h3 class="text-slate-900 dark:text-white">Who receives your information</h3>
+            <ul>
+                <li><strong>AI providers:</strong> to answer you, the conversation, relevant Health Profile details and any uploaded files are sent to an AI provider: Google (Gemini), OpenRouter or Groq. Their own privacy terms apply. On some free plans, providers may keep requests for a limited time or use them to improve their services. We do not send your username.</li>
+                <li><strong>openFDA:</strong> receives only the medicine name you look up.</li>
+                <li><strong>Cloudflare Turnstile</strong> (if shown at sign-up): checks that a person, not a bot, is signing up.</li>
+                <li><strong>Hosting:</strong> the app and its database run on Microsoft Azure. Technical error reports may be stored in Azure Application Insights.</li>
+            </ul>
+            <p>We do not sell your information or use it for advertising.</p>
+
+            <h3 class="text-slate-900 dark:text-white">Cookies and browser storage</h3>
+            <p>One cookie keeps you signed in. Your light or dark theme choice is saved in your browser. No advertising or tracking cookies are used.</p>
+
+            <h3 class="text-slate-900 dark:text-white">How long we keep it and your choices</h3>
+            <ul>
+                <li>Your data is kept until you delete it. You can delete single sessions, family members or your whole history at any time.</li>
+                <li><strong>Download your data:</strong> Account → Download my data gives you everything we store about you as a file.</li>
+                <li><strong>Delete your account:</strong> Account → Delete my account permanently removes your account, profiles, family members and sessions. Security records of sign-in events may be kept for up to a year to investigate misuse.</li>
+            </ul>
+
+            <h3 class="text-slate-900 dark:text-white">How we protect it</h3>
+            <p>Connections are encrypted (HTTPS), passwords are hashed, AI provider keys are stored encrypted, and sign-in attempts are limited.
+                No system is perfectly secure, so please don't share more than you need to.</p>
+
+            <h3 class="text-slate-900 dark:text-white">Contact</h3>
+            <p>Questions or requests about your data: {{CONTACT}}</p>
+        </section>
+    </main>
+    <script>
+        if (location.pathname === '/privacy' && !location.hash) document.getElementById('privacy').scrollIntoView();
+    </script>
+</body>
+</html>

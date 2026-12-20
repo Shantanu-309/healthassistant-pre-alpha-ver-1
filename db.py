@@ -1,18 +1,41 @@
 import os
+import threading
 
 import mysql.connector
+from mysql.connector import pooling
+from mysql.connector.errors import PoolError
+
+_pool = None
+_pool_lock = threading.Lock()
+
+
+def _settings():
+    return {
+        "host": os.environ.get("MYSQL_HOST", "localhost"),
+        "port": int(os.environ.get("MYSQL_PORT", "3306")),
+        "user": os.environ.get("MYSQL_USER", "root"),
+        "password": os.environ.get("MYSQL_PASSWORD", ""),
+        "database": os.environ.get("MYSQL_DB", "ai_health_db"),
+    }
 
 
 def get_db_connection():
-    """Opens a new MySQL connection using the settings from the environment (.env locally, App Settings on Azure)."""
+    """Returns a MySQL connection using the settings from the environment (.env locally, App Settings on Azure).
+    Connections come from a shared pool, so most requests skip the connect and login round trips."""
+    global _pool
     try:
-        return mysql.connector.connect(
-            host=os.environ.get("MYSQL_HOST", "localhost"),
-            port=int(os.environ.get("MYSQL_PORT", "3306")),
-            user=os.environ.get("MYSQL_USER", "root"),
-            password=os.environ.get("MYSQL_PASSWORD", ""),
-            database=os.environ.get("MYSQL_DB", "ai_health_db"),
-        )
+        with _pool_lock:
+            if _pool is None:
+                _pool = pooling.MySQLConnectionPool(pool_name="app", pool_size=16, **_settings())
+        return _pool.get_connection()
+    except PoolError:
+        # Every pooled connection is busy; a one-off connection is slower but never fails the request.
+        pass
+    except mysql.connector.Error as err:
+        print(f"Error connecting to database: {err}")
+        return None
+    try:
+        return mysql.connector.connect(**_settings())
     except mysql.connector.Error as err:
         print(f"Error connecting to database: {err}")
         return None
@@ -111,6 +134,26 @@ SCHEMA = [
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS family_members (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        name VARCHAR(40) NOT NULL,
+        relation VARCHAR(30) NOT NULL,
+        profile TEXT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_family_user (user_id),
+        CONSTRAINT fk_family_members_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS web_sessions (
+        id CHAR(64) PRIMARY KEY,
+        data MEDIUMTEXT NOT NULL,
+        expires_at DATETIME NOT NULL,
+        INDEX idx_web_sessions_expires (expires_at)
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS audit_log (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -130,12 +173,21 @@ ADDED_COLUMNS = {
         "created_at": "TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP",
         "last_login_at": "DATETIME NULL",
         "is_disabled": "TINYINT(1) NOT NULL DEFAULT 0",
+        "consent_version": "VARCHAR(10) NULL",
+        "consent_at": "DATETIME NULL",
     },
     "admins": {
         "last_login_at": "DATETIME NULL",
         "totp_secret": "TEXT NULL",
         "totp_enabled": "TINYINT(1) NOT NULL DEFAULT 0",
         "backup_codes": "TEXT NULL",
+    },
+    "chat_sessions": {
+        "member_id": "INT NULL",
+        "mode": "VARCHAR(20) NOT NULL DEFAULT 'symptom'",
+        "followup_due_at": "DATETIME NULL",
+        "followup_status": "VARCHAR(20) NULL",
+        "followup_answered_at": "DATETIME NULL",
     },
 }
 

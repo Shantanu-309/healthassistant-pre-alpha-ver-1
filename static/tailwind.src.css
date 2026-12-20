@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Admin portal building blocks. Kept after the utilities, matching how the pages looked before. */
+.input { @apply p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 rounded-md; }
+.card { @apply bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6; }
+.btn-primary { @apply py-2.5 px-4 bg-indigo-600 text-white text-sm font-semibold rounded-md hover:bg-indigo-700 disabled:opacity-50; }
+.btn { @apply px-3 py-1.5 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40; }
+.btn-danger { @apply px-3 py-1.5 text-xs font-medium rounded-md text-red-600 border border-red-200 dark:border-red-900 hover:bg-red-50 dark:hover:bg-red-950 disabled:opacity-40; }
+.badge { @apply px-2 py-0.5 text-xs rounded-full font-medium; }
+.toggle { @apply relative inline-flex items-center cursor-pointer shrink-0; }
+.toggle input { @apply sr-only; }
+.toggle span { @apply w-11 h-6 rounded-full bg-slate-300 dark:bg-slate-600 transition relative; }
+.toggle span::after { content: ''; @apply absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition; }
+.toggle input:checked + span { @apply bg-indigo-600; }
+.toggle input:checked + span::after { @apply translate-x-5; }

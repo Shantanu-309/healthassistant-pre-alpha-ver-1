@@ -4,14 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - AI Health Assistant</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script>
-      tailwind.config = { darkMode: 'class' }
-    </script>
     <style>
         body { font-family: 'Inter', sans-serif; }
     </style>
+    <link rel="stylesheet" href="/static/app.css">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 flex items-center justify-center min-h-screen">
 
@@ -57,8 +56,13 @@
                 </div>
                 <div>
                     <label for="signup-password" class="sr-only">Password</label>
-                    <input id="signup-password" name="password" type="password" required class="w-full p-3 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 rounded-md" placeholder="Password">
+                    <input id="signup-password" name="password" type="password" required class="w-full p-3 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 rounded-md" placeholder="Password (8+ characters)">
                 </div>
+                <label class="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
+                    <input id="signup-terms" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600">
+                    <span>I am 18 or older and agree to the <a href="/terms" target="_blank" class="font-medium text-indigo-600 hover:text-indigo-500">Terms of Use</a> and <a href="/privacy#privacy" target="_blank" class="font-medium text-indigo-600 hover:text-indigo-500">Privacy Policy</a>.</span>
+                </label>
+                <div id="captcha-box" class="flex justify-center empty:hidden"></div>
                 <button id="signup-btn" class="w-full py-3 px-4 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700">Create Account</button>
                 <p id="signup-error" class="text-sm text-center text-red-500 hidden"></p>
                 <p class="text-sm text-center text-slate-500 dark:text-slate-400">
@@ -69,6 +73,10 @@
         </div>
     </div>
 
+    <div class="fixed bottom-3 left-4 flex gap-3 text-xs text-slate-400 dark:text-slate-500">
+        <a href="/terms" class="hover:text-slate-600 dark:hover:text-slate-300">Terms of Use</a>
+        <a href="/privacy#privacy" class="hover:text-slate-600 dark:hover:text-slate-300">Privacy Policy</a>
+    </div>
     <a href="/admin" title="Admin portal" class="fixed bottom-3 right-4 flex items-center gap-1 text-xs text-slate-400 hover:text-slate-600 dark:text-slate-600 dark:hover:text-slate-300">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
         Admin
@@ -87,10 +95,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const loginError = document.getElementById('login-error');
     const signupError = document.getElementById('signup-error');
 
+    // --- "I'm not a robot" check (Cloudflare Turnstile), only when the server has keys for it ---
+    let captchaSiteKey = null, captchaWidget = null, captchaToken = '';
+    fetch('/api/public-config').then(r => r.json()).then(d => { captchaSiteKey = d.captcha_site_key; }).catch(() => {});
+    const showCaptcha = () => {
+        if (!captchaSiteKey || captchaWidget !== null) return;
+        captchaWidget = 'loading';
+        const script = document.createElement('script');
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.onload = () => {
+            captchaWidget = window.turnstile.render('#captcha-box', {
+                sitekey: captchaSiteKey,
+                theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+                callback: (token) => { captchaToken = token; },
+                'expired-callback': () => { captchaToken = ''; },
+            });
+        };
+        document.head.appendChild(script);
+    };
+    const resetCaptcha = () => {
+        captchaToken = '';
+        if (window.turnstile && typeof captchaWidget === 'string' && captchaWidget !== 'loading') window.turnstile.reset(captchaWidget);
+    };
+
     // --- Form Toggling ---
     showSignupBtn.addEventListener('click', () => {
         loginForm.classList.add('hidden');
         signupForm.classList.remove('hidden');
+        showCaptcha();
     });
     showLoginBtn.addEventListener('click', () => {
         signupForm.classList.add('hidden');
@@ -127,13 +159,19 @@ document.addEventListener('DOMContentLoaded', () => {
     signupBtn.addEventListener('click', async () => {
         const username = document.getElementById('signup-username').value;
         const password = document.getElementById('signup-password').value;
+        const acceptTerms = document.getElementById('signup-terms').checked;
         signupError.classList.add('hidden');
+        if (!acceptTerms) {
+            signupError.textContent = 'Please agree to the Terms of Use and Privacy Policy.';
+            signupError.classList.remove('hidden');
+            return;
+        }
 
         try {
             const res = await fetch('/signup', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, password })
+                body: JSON.stringify({ username, password, accept_terms: true, captcha: captchaToken })
             });
             const data = await res.json();
 
@@ -146,6 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 signupError.textContent = data.message;
                 signupError.classList.remove('hidden');
+                resetCaptcha(); // a Turnstile token works only once
             }
         } catch (err) {
             signupError.textContent = 'Could not connect to server.';

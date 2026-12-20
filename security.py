@@ -1,10 +1,13 @@
 import io
 import json
+import os
 import secrets
+import threading
 import time
 
 import pyotp
 import qrcode
+import requests
 import qrcode.image.svg
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -65,6 +68,79 @@ class Lockout:
 
 admin_lockout = Lockout(max_failures=5, window_seconds=15 * 60)
 user_lockout = Lockout(max_failures=10, window_seconds=15 * 60)
+
+
+# ==========================================
+# Rate limits (in memory, per server process)
+# ==========================================
+
+class RateLimiter:
+    """Allows `limit` hits per `window` seconds for each key (an IP address or a user)."""
+
+    def __init__(self, limit, window_seconds):
+        self.limit = limit
+        self.window = window_seconds
+        self._hits = {}
+        self._lock = threading.Lock()
+
+    def hit(self, key):
+        """Counts one hit. Returns 0 if allowed, otherwise the seconds until the next hit is allowed."""
+        now = time.time()
+        with self._lock:
+            recent = [t for t in self._hits.get(key, ()) if t > now - self.window]
+            if len(recent) >= self.limit:
+                self._hits[key] = recent
+                return int(recent[0] + self.window - now) + 1
+            recent.append(now)
+            self._hits[key] = recent
+            if len(self._hits) > 50000:  # forget idle keys so memory can't grow without bound
+                self._hits = {k: v for k, v in self._hits.items() if v and v[-1] > now - self.window}
+            return 0
+
+
+# (path prefix, methods, limiter, "ip" or "user"). The first matching rule applies.
+RATE_LIMITS = [
+    ("/signup", ("POST",), RateLimiter(5, 60 * 60), "ip"),
+    ("/login", ("POST",), RateLimiter(30, 10 * 60), "ip"),
+    ("/admin/api/login", ("POST",), RateLimiter(20, 10 * 60), "ip"),
+    ("/api/ai", ("POST",), RateLimiter(20, 60), "user"),
+    ("/api/medicine/identify", ("POST",), RateLimiter(10, 60), "user"),
+    ("/api/medicine", ("GET",), RateLimiter(40, 60), "user"),
+    ("/api/account/export", ("GET",), RateLimiter(5, 60 * 60), "user"),
+    ("/api/", ("GET", "POST", "PUT", "PATCH", "DELETE"), RateLimiter(300, 60), "ip"),
+]
+
+
+def rate_limit_wait(path, method, ip, user_id):
+    """Seconds the caller must wait, or 0 if the request may go ahead."""
+    for prefix, methods, limiter, scope in RATE_LIMITS:
+        if path.startswith(prefix) and method in methods:
+            return limiter.hit(f"user:{user_id}" if scope == "user" and user_id else f"ip:{ip}")
+    return 0
+
+
+# ==========================================
+# CAPTCHA (Cloudflare Turnstile, optional)
+# ==========================================
+
+def captcha_site_key():
+    return os.environ.get("TURNSTILE_SITE_KEY") or None
+
+
+def verify_captcha(token, ip):
+    """True when Turnstile isn't configured, or when the token is valid."""
+    secret = os.environ.get("TURNSTILE_SECRET_KEY")
+    if not secret or not captcha_site_key():
+        return True
+    if not token:
+        return False
+    try:
+        response = requests.post("https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                                 data={"secret": secret, "response": token, "remoteip": ip}, timeout=10)
+        return bool(response.json().get("success"))
+    except (requests.RequestException, ValueError):
+        # If Cloudflare is unreachable, don't lock everyone out of signing up; other limits still apply.
+        return True
 
 
 # ==========================================

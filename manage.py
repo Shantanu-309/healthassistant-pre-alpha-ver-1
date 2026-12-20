@@ -5,9 +5,13 @@
     python manage.py disable-2fa         turn off two-factor login if the phone is lost
     python manage.py list-admins         show admin accounts
     python manage.py maintenance on|off  switch maintenance mode
+    python manage.py build-css           rebuild static/app.css after changing classes in the HTML pages
 """
 import getpass
+import platform
+import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -78,6 +82,27 @@ def maintenance(state):
     print(f"Maintenance mode {state}.")
 
 
+TAILWIND_VERSION = "v3.4.17"
+
+
+def build_css():
+    """Compiles only the Tailwind classes the pages use, so browsers don't build CSS on every page load."""
+    root = Path(__file__).parent
+    system = {"Windows": "windows", "Darwin": "macos", "Linux": "linux"}[platform.system()]
+    arch = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x64"
+    exe = root / "tools" / ("tailwindcss.exe" if system == "windows" else "tailwindcss")
+    if not exe.exists():
+        exe.parent.mkdir(exist_ok=True)
+        name = f"tailwindcss-{system}-{arch}" + (".exe" if system == "windows" else "")
+        print(f"Downloading Tailwind {TAILWIND_VERSION} ({name})...")
+        urllib.request.urlretrieve(
+            f"https://github.com/tailwindlabs/tailwindcss/releases/download/{TAILWIND_VERSION}/{name}", exe)
+        exe.chmod(0o755)
+    subprocess.run([str(exe), "-c", "tailwind.config.js", "-i", "static/tailwind.src.css", "-o", "static/app.css",
+                    "--minify"], cwd=root, check=True)
+    print("Built static/app.css")
+
+
 COMMANDS = {
     "create-admin": create_admin,
     "reset-password": reset_password,
@@ -86,6 +111,8 @@ COMMANDS = {
 }
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["build-css"]:
+        sys.exit(build_css())
     init_db()
     if len(sys.argv) >= 2 and sys.argv[1] == "maintenance":
         maintenance(sys.argv[2] if len(sys.argv) > 2 else "")
